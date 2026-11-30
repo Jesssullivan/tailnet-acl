@@ -196,10 +196,11 @@
 -- sting on 22, tag:dollhouse on 22, tag:penguincam-prod on 22 or another
 -- receiver on 22. The two user identities of group:dollhouse-admins reach
 -- it on 22 and not on 8443, 443 or 80. Neo and sting do not reach it on
--- 22. sshTests pins that the receiver holds no Tailscale SSH right as a
--- source, that the admins never get root on it, and that neo and sting
--- get no Tailscale SSH to it. The admins' check-mode non-root rule is
--- pinned by tests/test_policy_contract.py.
+-- 22. Another receiver is denied on 22 and 8443. sshTests pins that the
+-- receiver holds no Tailscale SSH right as a source, that the admins get
+-- no Tailscale SSH to it as root, jsullivan2 or admin, and that neo and
+-- sting get none. The admins' check-mode rule for the user jess is pinned
+-- by tests/test_policy_contract.py.
 let T = ../types/ACL.dhall
 
 let C = ../constants.dhall
@@ -1179,6 +1180,7 @@ let tests
           , "${C.tag.dollhouse}:22"
           , "${C.tag.penguincam_prod}:22"
           , "${C.tag.murmur_receiver}:22"
+          , "${C.tag.murmur_receiver}:8443"
           ]
         }
       , { src = C.user.jess_sulliwood
@@ -1535,11 +1537,11 @@ let sshTests
         }
       , { src = C.user.jess_sulliwood
         , dst = [ C.tag.murmur_receiver ]
-        , deny = [ "root" ]
+        , deny = [ "root", "jsullivan2", "admin" ]
         }
       , { src = C.user.jsullivan2_gmail
         , dst = [ C.tag.murmur_receiver ]
-        , deny = [ "root" ]
+        , deny = [ "root", "jsullivan2", "admin" ]
         }
       , { src = "tinyland-neo"
         , dst = [ C.tag.murmur_receiver ]

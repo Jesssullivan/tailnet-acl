@@ -2765,11 +2765,14 @@ class PolicyContractTest(unittest.TestCase):
         # R-MURMUR-20261118-aq (Linear TIN-7811 87049ff8): seats mint the
         # lens key with an OAuth client holding both murmur device tags.
         # A subset request needs a client tag that owns the requested tag.
+        # TIN-8964 16aae878 adds one owned tag, tag:murmur-receiver, so the
+        # same client mints receiver keys.
         owners = self.policy["tagOwners"]
         self.assertEqual(owners[self.MURMUR_PROBER], [self.MURMUR_PROBER, "autogroup:admin"])
-        for tag, tag_owners in owners.items():
-            if tag != self.MURMUR_PROBER:
-                self.assertNotIn(self.MURMUR_PROBER, tag_owners, tag)
+        self.assertEqual(
+            [tag for tag, tag_owners in owners.items() if tag != self.MURMUR_PROBER and self.MURMUR_PROBER in tag_owners],
+            ["tag:murmur-receiver"],
+        )
 
     def test_murmur_prober_grants_equal_icebox_prober_grants(self) -> None:
         def rows_from(tag: str) -> list:
@@ -2798,10 +2801,11 @@ class PolicyContractTest(unittest.TestCase):
             ["tag:k8s-operator", "autogroup:admin", "group:dollhouse-admins"],
         )
         self.assertEqual(owners[self.MURMUR_CONSOLE], owners[self.MURMUR_API])
-        for tag in (self.MURMUR_PROBER, self.MURMUR_CONSOLE):
-            # tag:murmur-prober owns itself and nothing else (TIN-7811 87049ff8).
+        for tag, also_owns in ((self.MURMUR_PROBER, ["tag:murmur-receiver"]), (self.MURMUR_CONSOLE, [])):
+            # tag:murmur-prober owns itself (TIN-7811 87049ff8) and, since
+            # TIN-8964 16aae878, tag:murmur-receiver. The console owns nothing.
             owned = [t for t, who in owners.items() if tag in who and t != tag]
-            self.assertFalse(owned, tag)
+            self.assertEqual(owned, also_owns, tag)
             self.assertNotIn(tag, self.policy["hosts"])
         self.assertNotIn(self.MURMUR_CONSOLE, owners[self.MURMUR_CONSOLE])
 
@@ -3192,11 +3196,12 @@ class PolicyContractTest(unittest.TestCase):
 
     # tag:murmur-receiver, a Murmur receiver box at a customer site (Linear
     # TIN-8964; Jess, comment 7399cda0, "API 8443 only, lab seat lands
-    # (Recommended)"). It owns itself beside autogroup:admin, as the
-    # penguincam tags do. One grant out, to tag:murmur-api on tcp:8443. One
-    # grant in, from group:dollhouse-admins on tcp:22, for one check-mode
-    # Tailscale SSH rule that admits non-root users only. "Only while a box
-    # is on the bench" is procedure; the policy cannot express it.
+    # (Recommended)"). tag:murmur-prober and autogroup:admin own it, so the
+    # Murmur tenant OAuth client can mint its keys (16aae878). One grant
+    # out, to tag:murmur-api on tcp:8443. One grant in, from
+    # group:dollhouse-admins on tcp:22, for one check-mode Tailscale SSH rule
+    # for the user jess (b14ee5a6). "Only while a box is on the bench" is
+    # procedure; the policy cannot express it.
     MURMUR_RECEIVER = "tag:murmur-receiver"
     MURMUR_RECEIVER_OUT_GRANT = {
         "src": ["tag:murmur-receiver"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443"],
@@ -3208,7 +3213,7 @@ class PolicyContractTest(unittest.TestCase):
         "action": "check",
         "src": ["group:dollhouse-admins"],
         "dst": ["tag:murmur-receiver"],
-        "users": ["autogroup:nonroot"],
+        "users": ["jess"],
     }
     MURMUR_RECEIVER_ADMIN_USERS = ("jess@sulliwood.org", "jsullivan2@gmail.com")
     MURMUR_RECEIVER_POLICY_TESTS = [
@@ -3220,7 +3225,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:murmur-api:443", "tag:murmur-api:22", "tag:murmur-console:80",
                 "tag:k8s-operator:443", "tinyland-honey:6443", "tinyland-honey:22",
                 "tinyland-sting:22", "tag:dollhouse:22", "tag:penguincam-prod:22",
-                "tag:murmur-receiver:22",
+                "tag:murmur-receiver:22", "tag:murmur-receiver:8443",
             ],
         },
     ] + [
@@ -3256,20 +3261,57 @@ class PolicyContractTest(unittest.TestCase):
             "deny": ["root", "jess", "jsullivan2", "admin"],
         },
     ] + [
-        {"src": src, "dst": ["tag:murmur-receiver"], "deny": ["root"]}
+        {"src": src, "dst": ["tag:murmur-receiver"], "deny": ["root", "jsullivan2", "admin"]}
         for src in MURMUR_RECEIVER_ADMIN_USERS
     ] + [
         {"src": src, "dst": ["tag:murmur-receiver"], "deny": ["root", "jess", "jsullivan2", "admin"]}
         for src in ("tinyland-neo", "tinyland-sting")
     ]
 
-    def test_murmur_receiver_owns_itself_beside_the_admins_and_owns_nothing_else(self) -> None:
+    def test_murmur_receiver_is_owned_by_the_prober_and_admins_and_owns_nothing(self) -> None:
         owners = self.policy["tagOwners"]
-        self.assertEqual(owners[self.MURMUR_RECEIVER], [self.MURMUR_RECEIVER, "autogroup:admin"])
-        self.assertEqual(
-            [t for t, who in owners.items() if self.MURMUR_RECEIVER in who and t != self.MURMUR_RECEIVER], [],
-        )
+        self.assertEqual(owners[self.MURMUR_RECEIVER], ["tag:murmur-prober", "autogroup:admin"])
+        # The prober already owns itself, which the Murmur OAuth client needs.
+        self.assertEqual(owners["tag:murmur-prober"], ["tag:murmur-prober", "autogroup:admin"])
+        self.assertEqual([t for t, who in owners.items() if self.MURMUR_RECEIVER in who], [])
         self.assertNotIn(self.MURMUR_RECEIVER, self.policy["hosts"])
+
+    # Selectors that would match a receiver or some other device without
+    # naming either tag. 100.64.0.0/10 and any wider IPv4 prefix cover every
+    # tailnet address.
+    WIDE_SOURCES = {"*", "autogroup:tagged", "autogroup:member", "autogroup:self", "::/0"}
+
+    def _is_wide_source(self, src: str) -> bool:
+        if src in self.WIDE_SOURCES or src.startswith("tag:*") or "*" in src:
+            return True
+        if "/" in src and ":" not in src:
+            import ipaddress
+            try:
+                net = ipaddress.ip_network(src, strict=False)
+            except ValueError:
+                return False
+            return net.supernet_of(ipaddress.ip_network("100.64.0.0/10")) or net.overlaps(
+                ipaddress.ip_network("100.64.0.0/10"))
+        return False
+
+    def test_no_wide_source_reaches_murmur_api_or_the_receiver(self) -> None:
+        guarded = (self.MURMUR_API, self.MURMUR_RECEIVER)
+        for surface in ("acls", "grants", "ssh"):
+            for row in self.policy[surface]:
+                if not any(self._names_tag(t, d) for t in guarded for d in row["dst"]):
+                    continue
+                self.assertFalse([s for s in row["src"] if self._is_wide_source(s)], (surface, row))
+        # A wide destination would let a receiver reach more than the api.
+        for surface in ("acls", "grants"):
+            for row in self.policy[surface]:
+                if any(self._names_tag(self.MURMUR_RECEIVER, s) for s in row["src"]):
+                    self.assertEqual(row, self.MURMUR_RECEIVER_OUT_GRANT)
+        # Every receiver-sourced test names only the api as an accept.
+        for entry in self.policy["tests"]:
+            if entry["src"] == self.MURMUR_RECEIVER:
+                self.assertEqual(entry["accept"], ["tag:murmur-api:8443"])
+                self.assertIn("tag:murmur-receiver:8443", entry["deny"])
+                self.assertIn("tag:murmur-receiver:22", entry["deny"])
 
     def test_murmur_receiver_outbound_is_exactly_one_grant_to_the_api_on_8443(self) -> None:
         for surface in ("acls", "grants"):

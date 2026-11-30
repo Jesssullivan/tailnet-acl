@@ -231,7 +231,8 @@
 --   * the receiver reaches tag:murmur-api on tcp:8443 and nothing else.
 --     It is the only row that names the tag as a source.
 --   * group:dollhouse-admins reaches the receiver on tcp:22 only, which
---     the check-mode Tailscale SSH rule in fragments/ssh.dhall needs.
+--     the check-mode Tailscale SSH rule for the user jess in
+--     fragments/ssh.dhall needs.
 --     Tagged neo and sting match no group, so they have no path in.
 -- "Only while a box is on the bench" is procedure, not policy: this file
 -- cannot see where a box is. The tag has no nodeAttr, autoApprover or host
