@@ -64,6 +64,15 @@
 --     plus the admins. It owns no tag.
 -- Their grants live in fragments/grants.dhall.
 --
+-- tag:murmur-receiver (Linear TIN-8964; Jess, comment 7399cda0, "API 8443
+-- only, lab seat lands (Recommended)", after R-MURMUR-20261130-n on
+-- TIN-7811 9021c2fd). It marks a Murmur receiver box at a customer site,
+-- joined with one pre-approved, single-use, short-lived key. It owns
+-- itself beside autogroup:admin, as tag:penguincam-dev does, so an admin
+-- key or a scoped OAuth client that holds only this tag can mint the key
+-- (kb/1068). It owns no other tag. Its two grants are in
+-- fragments/grants.dhall and its Tailscale SSH rule in fragments/ssh.dhall.
+--
 -- tag:penguincam-dev and tag:penguincam-prod (Linear TIN-8188). The Murmur
 -- camera node's device tags. The Murmur tenant's OAuth client holds both and
 -- mints the node's single-use key. Tailscale lets a client apply a tag only
@@ -236,6 +245,9 @@ let tagOwners
       , { mapKey = C.tag.murmur_console
         , mapValue =
           [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
+        }
+      , { mapKey = C.tag.murmur_receiver
+        , mapValue = [ C.tag.murmur_receiver, C.autogroup.admin ]
         }
       , { mapKey = C.tag.penguincam_dev
         , mapValue = [ C.tag.penguincam_dev, C.autogroup.admin ]

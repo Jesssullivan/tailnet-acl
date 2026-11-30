@@ -189,6 +189,17 @@
 -- non-empty accept. The device has no flow out, so it has no row of its
 -- own. sshTests pins that it holds no Tailscale SSH right as a source, and
 -- that no seat or admin source gets Tailscale SSH to it.
+--
+-- tag:murmur-receiver (Linear TIN-8964), a customer-site Murmur receiver.
+-- It reaches tag:murmur-api on 8443 and not on 443 or 22. It does not
+-- reach the murmur console, tag:k8s-operator on 443, honey on 6443 or 22,
+-- sting on 22, tag:dollhouse on 22, tag:penguincam-prod on 22 or another
+-- receiver on 22. The two user identities of group:dollhouse-admins reach
+-- it on 22 and not on 8443, 443 or 80. Neo and sting do not reach it on
+-- 22. sshTests pins that the receiver holds no Tailscale SSH right as a
+-- source, that the admins never get root on it, and that neo and sting
+-- get no Tailscale SSH to it. The admins' check-mode non-root rule is
+-- pinned by tests/test_policy_contract.py.
 let T = ../types/ACL.dhall
 
 let C = ../constants.dhall
@@ -282,6 +293,15 @@ let stageEdgeDeny =
       , "${C.tag.stage_edge}:80"
       , "${C.tag.stage_edge}:22"
       ]
+
+let murmurReceiverAdminDeny =
+      [ "${C.tag.murmur_receiver}:8443"
+      , "${C.tag.murmur_receiver}:443"
+      , "${C.tag.murmur_receiver}:80"
+      ]
+
+let murmurReceiverSeatDeny =
+      [ "${C.tag.murmur_receiver}:22", "${C.tag.murmur_receiver}:8443" ]
 
 let sshUsers = [ "root", "jess", "jsullivan2", "admin" ]
 
@@ -1145,6 +1165,42 @@ let tests
         , accept = [ "${C.tag.dev}:22" ]
         , deny = stageEdgeDeny
         }
+      , { src = C.tag.murmur_receiver
+        , proto = "tcp"
+        , accept = [ "${C.tag.murmur_api}:8443" ]
+        , deny =
+          [ "${C.tag.murmur_api}:443"
+          , "${C.tag.murmur_api}:22"
+          , "${C.tag.murmur_console}:80"
+          , "${C.tag.k8s_operator}:443"
+          , "tinyland-honey:6443"
+          , "tinyland-honey:22"
+          , "tinyland-sting:22"
+          , "${C.tag.dollhouse}:22"
+          , "${C.tag.penguincam_prod}:22"
+          , "${C.tag.murmur_receiver}:22"
+          ]
+        }
+      , { src = C.user.jess_sulliwood
+        , proto = "tcp"
+        , accept = [ "${C.tag.murmur_receiver}:22" ]
+        , deny = murmurReceiverAdminDeny
+        }
+      , { src = C.user.jsullivan2_gmail
+        , proto = "tcp"
+        , accept = [ "${C.tag.murmur_receiver}:22" ]
+        , deny = murmurReceiverAdminDeny
+        }
+      , { src = "tinyland-neo"
+        , proto = "tcp"
+        , accept = [ "${C.tag.app_edge}:22" ]
+        , deny = murmurReceiverSeatDeny
+        }
+      , { src = "tinyland-sting"
+        , proto = "tcp"
+        , accept = [ "${C.tag.murmur_api}:8443" ]
+        , deny = murmurReceiverSeatDeny
+        }
       , { src = C.tag.k8s
         , proto = "tcp"
         , accept = [ "${C.tag.k8s}:443" ]
@@ -1462,6 +1518,35 @@ let sshTests
       , { src = "tinyland-sting", dst = [ C.tag.stage_edge ], deny = sshUsers }
       , { src = "tinyland-petting-zoo-mini"
         , dst = [ C.tag.stage_edge ]
+        , deny = sshUsers
+        }
+      , { src = C.tag.murmur_receiver
+        , dst =
+          [ "tinyland-honey"
+          , "tinyland-bumble"
+          , "tinyland-sting"
+          , "tinyland-petting-zoo-mini"
+          , C.tag.dollhouse
+          , C.tag.dev
+          , C.tag.switch
+          , C.tag.murmur_receiver
+          ]
+        , deny = sshUsers
+        }
+      , { src = C.user.jess_sulliwood
+        , dst = [ C.tag.murmur_receiver ]
+        , deny = [ "root" ]
+        }
+      , { src = C.user.jsullivan2_gmail
+        , dst = [ C.tag.murmur_receiver ]
+        , deny = [ "root" ]
+        }
+      , { src = "tinyland-neo"
+        , dst = [ C.tag.murmur_receiver ]
+        , deny = sshUsers
+        }
+      , { src = "tinyland-sting"
+        , dst = [ C.tag.murmur_receiver ]
         , deny = sshUsers
         }
       ]

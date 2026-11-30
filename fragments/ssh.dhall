@@ -17,6 +17,13 @@
 -- to tag:penguincam-dev and tag:penguincam-prod as the user penguincam only,
 -- with accept. Neo is a host alias, which an SSH source cannot name, so neo
 -- reaches the nodes as one of those users' devices.
+--
+-- murmur-receiver (Linear TIN-8964; Jess, comment 7399cda0): admin SSH in
+-- is allowed only while a box is on the bench. group:dollhouse-admins gets
+-- Tailscale SSH to tag:murmur-receiver in check mode, non-root users only,
+-- so each session re-authenticates on Tailscale's default check period.
+-- No tagged source and no other group has a rule to the tag. The bench
+-- limit is procedure: this policy cannot tell where a box is.
 let T = ../types/ACL.dhall
 
 let C = ../constants.dhall
@@ -98,6 +105,11 @@ let ssh
         , src = [ C.user.jess_sulliwood, C.user.jsullivan2_gmail ]
         , dst = [ C.tag.penguincam_dev, C.tag.penguincam_prod ]
         , users = [ "penguincam" ]
+        }
+      , { action = "check"
+        , src = [ C.group.dollhouse_admins ]
+        , dst = [ C.tag.murmur_receiver ]
+        , users = [ C.autogroup.nonroot ]
         }
       ]
 

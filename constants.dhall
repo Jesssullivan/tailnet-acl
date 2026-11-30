@@ -64,6 +64,7 @@ let tag =
       , murmur_api = "tag:murmur-api"
       , murmur_prober = "tag:murmur-prober"
       , murmur_console = "tag:murmur-console"
+      , murmur_receiver = "tag:murmur-receiver"
       , penguincam_dev = "tag:penguincam-dev"
       , penguincam_prod = "tag:penguincam-prod"
       , gf_reapi_cell_egress = "tag:gf-reapi-cell-egress"
