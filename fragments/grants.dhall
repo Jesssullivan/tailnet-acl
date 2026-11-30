@@ -99,7 +99,9 @@
 -- tests/test_policy_contract.py and by policy tests in fragments/tests.dhall.
 --
 -- tag:murmur-api, one operator-exposed Kubernetes Service (Linear
--- TIN-8187). One row: sting reaches it on tcp 8443 and no other port.
+-- TIN-8187). One row: sting reaches it on tcp 8443 and tcp 443 and no
+-- other port. 443 is the API's HTTPS Ingress (Linear TIN-9002; Jess,
+-- R-MURMUR-20261130-aj, TIN-7811 comment 95db228a, "HTTPS everywhere").
 -- Sting is named by host, as for tag:app-edge. No group row exists, so
 -- the untagged devices of the two user identities do not reach it, and
 -- neo does not either.
@@ -228,8 +230,10 @@
 -- tag:murmur-receiver, a Murmur receiver box at a customer site (Linear
 -- TIN-8964; Jess, comment 7399cda0, "API 8443 only, lab seat lands
 -- (Recommended)"). Two rows after the stage-edge row:
---   * the receiver reaches tag:murmur-api on tcp:8443 and nothing else.
---     It is the only row that names the tag as a source.
+--   * the receiver reaches tag:murmur-api on tcp:8443 and tcp:443 and
+--     nothing else. 443 is the API's HTTPS Ingress (TIN-9002,
+--     R-MURMUR-20261130-aj). It is the only row that names the tag as a
+--     source.
 --   * group:dollhouse-admins reaches the receiver on tcp:22 only, which
 --     the check-mode Tailscale SSH rule for penguin and jess in
 --     fragments/ssh.dhall needs.
@@ -391,7 +395,10 @@ let grants
           [ "tcp:9100" ]
       , G.net [ "tinyland-neo" ] [ C.tag.app_edge ] [ "tcp:22" ]
       , G.net [ "tinyland-sting" ] [ C.tag.app_edge ] [ "tcp:22" ]
-      , G.net [ "tinyland-sting" ] [ C.tag.murmur_api ] [ "tcp:8443" ]
+      , G.net
+          [ "tinyland-sting" ]
+          [ C.tag.murmur_api ]
+          [ "tcp:8443", "tcp:443" ]
       , G.net [ "tinyland-neo" ] [ C.tag.murmur_console ] [ "tcp:80" ]
       , G.net
           [ C.user.jess_sulliwood, C.user.jsullivan2_gmail, "tinyland-neo" ]
@@ -538,7 +545,10 @@ let grants
           ]
           [ C.tag.stage_edge ]
           [ "tcp:443" ]
-      , G.net [ C.tag.murmur_receiver ] [ C.tag.murmur_api ] [ "tcp:8443" ]
+      , G.net
+          [ C.tag.murmur_receiver ]
+          [ C.tag.murmur_api ]
+          [ "tcp:8443", "tcp:443" ]
       , G.net
           [ C.group.dollhouse_admins ]
           [ C.tag.murmur_receiver ]

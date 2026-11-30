@@ -132,7 +132,7 @@
 }, {
 	"src": ["tinyland-sting"],
 	"dst": ["tag:murmur-api"],
-	"ip": ["tcp:8443"]
+	"ip": ["tcp:8443", "tcp:443"]
 }, {
 	"src": ["tinyland-neo"],
 	"dst": ["tag:murmur-console"],
@@ -271,7 +271,7 @@
 }, {
 	"src": ["tag:murmur-receiver"],
 	"dst": ["tag:murmur-api"],
-	"ip": ["tcp:8443"]
+	"ip": ["tcp:8443", "tcp:443"]
 }, {
 	"src": ["group:dollhouse-admins"],
 	"dst": ["tag:murmur-receiver"],

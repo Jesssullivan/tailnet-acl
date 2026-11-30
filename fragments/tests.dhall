@@ -105,7 +105,7 @@
 -- SSH to it.
 --
 -- tag:murmur-api (Linear TIN-8187), one operator-exposed Service. Sting
--- reaches it on 8443 and not on 22, 80 or 443. Neo and the two user
+-- reaches it on 8443 and 443 and not on 22 or 80. Neo and the two user
 -- identities do not reach it on 8443, 22 or 443, so a laptop has no path.
 -- Each of those rows accepts a flow the policy already grants, since a row
 -- needs a non-empty accept. The device has no flow out, so it has no row
@@ -191,7 +191,7 @@
 -- that no seat or admin source gets Tailscale SSH to it.
 --
 -- tag:murmur-receiver (Linear TIN-8964), a customer-site Murmur receiver.
--- It reaches tag:murmur-api on 8443 and not on 443 or 22. It does not
+-- It reaches tag:murmur-api on 8443 and 443 and not on 22. It does not
 -- reach the murmur console, tag:k8s-operator on 443, honey on 6443 or 22,
 -- sting on 22, tag:dollhouse on 22, tag:penguincam-prod on 22 or another
 -- receiver on 22. The two user identities of group:dollhouse-admins reach
@@ -247,11 +247,7 @@ let murmurApiDeny =
       , "${C.tag.murmur_api}:443"
       ]
 
-let murmurApiSeatDeny =
-      [ "${C.tag.murmur_api}:22"
-      , "${C.tag.murmur_api}:80"
-      , "${C.tag.murmur_api}:443"
-      ]
+let murmurApiSeatDeny = [ "${C.tag.murmur_api}:22", "${C.tag.murmur_api}:80" ]
 
 let murmurConsoleSeatDeny =
       [ "${C.tag.murmur_console}:22"
@@ -1001,7 +997,7 @@ let tests
         }
       , { src = "tinyland-sting"
         , proto = "tcp"
-        , accept = [ "${C.tag.murmur_api}:8443" ]
+        , accept = [ "${C.tag.murmur_api}:8443", "${C.tag.murmur_api}:443" ]
         , deny = murmurApiSeatDeny
         }
       , { src = "tinyland-neo"
@@ -1170,10 +1166,9 @@ let tests
         }
       , { src = C.tag.murmur_receiver
         , proto = "tcp"
-        , accept = [ "${C.tag.murmur_api}:8443" ]
+        , accept = [ "${C.tag.murmur_api}:8443", "${C.tag.murmur_api}:443" ]
         , deny =
-          [ "${C.tag.murmur_api}:443"
-          , "${C.tag.murmur_api}:22"
+          [ "${C.tag.murmur_api}:22"
           , "${C.tag.murmur_console}:80"
           , "${C.tag.k8s_operator}:443"
           , "tinyland-honey:6443"

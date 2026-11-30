@@ -2566,19 +2566,21 @@ class PolicyContractTest(unittest.TestCase):
     # tcp:8443, nothing out. Policy tests need a non-empty accept and the
     # device has no flow, so the outbound denials are proved here over every
     # rule and by sshTests. TIN-8964 adds the second row in, from
-    # tag:murmur-receiver on the same port.
+    # tag:murmur-receiver on the same port. TIN-9002 adds tcp:443 to both
+    # rows for the API's HTTPS Ingress (R-MURMUR-20261130-aj, TIN-7811
+    # 95db228a). No other source reaches 443.
     MURMUR_API = "tag:murmur-api"
     MURMUR_API_GRANTS = [
-        {"src": ["tinyland-sting"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443"]},
-        {"src": ["tag:murmur-receiver"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443"]},
+        {"src": ["tinyland-sting"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443", "tcp:443"]},
+        {"src": ["tag:murmur-receiver"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443", "tcp:443"]},
     ]
     MURMUR_API_DENY = ["tag:murmur-api:8443", "tag:murmur-api:22", "tag:murmur-api:443"]
     MURMUR_API_POLICY_TESTS = [
         {
             "src": "tinyland-sting",
             "proto": "tcp",
-            "accept": ["tag:murmur-api:8443"],
-            "deny": ["tag:murmur-api:22", "tag:murmur-api:80", "tag:murmur-api:443"],
+            "accept": ["tag:murmur-api:8443", "tag:murmur-api:443"],
+            "deny": ["tag:murmur-api:22", "tag:murmur-api:80"],
         },
         {
             "src": "tinyland-neo",
@@ -2660,7 +2662,7 @@ class PolicyContractTest(unittest.TestCase):
             for tags in approvers.get(section, {}).values():
                 self.assertNotIn(self.MURMUR_API, tags)
 
-    def test_murmur_api_policy_tests_accept_only_sting_and_the_receiver_on_8443(self) -> None:
+    def test_murmur_api_policy_tests_accept_only_sting_and_the_receiver_on_8443_and_443(self) -> None:
         accepted = {
             (entry["src"], target)
             for entry in self.policy["tests"]
@@ -2669,11 +2671,14 @@ class PolicyContractTest(unittest.TestCase):
         }
         self.assertEqual(accepted, {
             ("tinyland-sting", "tag:murmur-api:8443"),
+            ("tinyland-sting", "tag:murmur-api:443"),
             ("tag:murmur-receiver", "tag:murmur-api:8443"),
+            ("tag:murmur-receiver", "tag:murmur-api:443"),
         })
         for src in ("tinyland-neo", *self.APP_EDGE_ADMIN_USERS):
             denies = [d for t in self.policy["tests"] if t["src"] == src for d in t["deny"]]
             self.assertIn("tag:murmur-api:8443", denies, src)
+            self.assertIn("tag:murmur-api:443", denies, src)
 
     def test_ssh_tests_deny_tailscale_ssh_to_murmur_api(self) -> None:
         for entry in self.MURMUR_API_SSH_TESTS:
@@ -3198,14 +3203,15 @@ class PolicyContractTest(unittest.TestCase):
     # TIN-8964; Jess, comment 7399cda0, "API 8443 only, lab seat lands
     # (Recommended)"). tag:murmur-prober and autogroup:admin own it, so the
     # Murmur tenant OAuth client can mint its keys (16aae878). One grant
-    # out, to tag:murmur-api on tcp:8443. One grant in, from
+    # out, to tag:murmur-api on tcp:8443 and tcp:443 (TIN-9002,
+    # R-MURMUR-20261130-aj, TIN-7811 95db228a). One grant in, from
     # group:dollhouse-admins on tcp:22, for one check-mode Tailscale SSH rule
     # for the users penguin and jess (b14ee5a6, TIN-7811 e01aabb0 -ac).
     # "Only while a box is on the bench" is procedure; the policy cannot
     # express it.
     MURMUR_RECEIVER = "tag:murmur-receiver"
     MURMUR_RECEIVER_OUT_GRANT = {
-        "src": ["tag:murmur-receiver"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443"],
+        "src": ["tag:murmur-receiver"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443", "tcp:443"],
     }
     MURMUR_RECEIVER_IN_GRANT = {
         "src": ["group:dollhouse-admins"], "dst": ["tag:murmur-receiver"], "ip": ["tcp:22"],
@@ -3223,9 +3229,9 @@ class PolicyContractTest(unittest.TestCase):
         {
             "src": "tag:murmur-receiver",
             "proto": "tcp",
-            "accept": ["tag:murmur-api:8443"],
+            "accept": ["tag:murmur-api:8443", "tag:murmur-api:443"],
             "deny": [
-                "tag:murmur-api:443", "tag:murmur-api:22", "tag:murmur-console:80",
+                "tag:murmur-api:22", "tag:murmur-console:80",
                 "tag:k8s-operator:443", "tinyland-honey:6443", "tinyland-honey:22",
                 "tinyland-sting:22", "tag:dollhouse:22", "tag:penguincam-prod:22",
                 "tag:murmur-receiver:22", "tag:murmur-receiver:8443",
@@ -3336,11 +3342,11 @@ class PolicyContractTest(unittest.TestCase):
         # Every receiver-sourced test names only the api as an accept.
         for entry in self.policy["tests"]:
             if entry["src"] == self.MURMUR_RECEIVER:
-                self.assertEqual(entry["accept"], ["tag:murmur-api:8443"])
+                self.assertEqual(entry["accept"], ["tag:murmur-api:8443", "tag:murmur-api:443"])
                 self.assertIn("tag:murmur-receiver:8443", entry["deny"])
                 self.assertIn("tag:murmur-receiver:22", entry["deny"])
 
-    def test_murmur_receiver_outbound_is_exactly_one_grant_to_the_api_on_8443(self) -> None:
+    def test_murmur_receiver_outbound_is_exactly_one_grant_to_the_api_on_8443_and_443(self) -> None:
         for surface in ("acls", "grants"):
             for row in self.policy[surface]:
                 if surface == "grants" and row == self.MURMUR_RECEIVER_OUT_GRANT:
@@ -3380,6 +3386,7 @@ class PolicyContractTest(unittest.TestCase):
         }
         self.assertEqual(accepted, {
             (self.MURMUR_RECEIVER, "tag:murmur-api:8443"),
+            (self.MURMUR_RECEIVER, "tag:murmur-api:443"),
             *((src, "tag:murmur-receiver:22") for src in self.MURMUR_RECEIVER_ADMIN_USERS),
         })
         for entry in self.MURMUR_RECEIVER_POLICY_TESTS:
