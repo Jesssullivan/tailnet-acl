@@ -3261,11 +3261,12 @@ class PolicyContractTest(unittest.TestCase):
             "deny": ["root", "jess", "jsullivan2", "admin"],
         },
     ] + [
-        {"src": src, "dst": ["tag:murmur-receiver"], "deny": ["root", "jsullivan2", "admin"]}
-        for src in MURMUR_RECEIVER_ADMIN_USERS
-    ] + [
         {"src": src, "dst": ["tag:murmur-receiver"], "deny": ["root", "jess", "jsullivan2", "admin"]}
         for src in ("tinyland-neo", "tinyland-sting")
+    ] + [
+        # The one positive pin: check mode as jess for both admin identities.
+        {"src": src, "dst": ["tag:murmur-receiver"], "check": ["jess"], "deny": ["root", "jsullivan2", "admin"]}
+        for src in MURMUR_RECEIVER_ADMIN_USERS
     ]
 
     def test_murmur_receiver_is_owned_by_the_prober_and_admins_and_owns_nothing(self) -> None:
@@ -3277,22 +3278,42 @@ class PolicyContractTest(unittest.TestCase):
         self.assertNotIn(self.MURMUR_RECEIVER, self.policy["hosts"])
 
     # Selectors that would match a receiver or some other device without
-    # naming either tag. 100.64.0.0/10 and any wider IPv4 prefix cover every
+    # naming either tag. A prefix that overlaps the tailnet's IPv4 range
+    # 100.64.0.0/10 or its IPv6 range fd7a:115c:a1e0::/48 can cover a
     # tailnet address.
-    WIDE_SOURCES = {"*", "autogroup:tagged", "autogroup:member", "autogroup:self", "::/0"}
+    WIDE_SOURCES = {"*", "autogroup:tagged", "autogroup:member", "autogroup:self"}
+    TAILNET_RANGES = ("100.64.0.0/10", "fd7a:115c:a1e0::/48")
 
     def _is_wide_source(self, src: str) -> bool:
+        import ipaddress
         if src in self.WIDE_SOURCES or src.startswith("tag:*") or "*" in src:
             return True
-        if "/" in src and ":" not in src:
-            import ipaddress
-            try:
-                net = ipaddress.ip_network(src, strict=False)
-            except ValueError:
-                return False
-            return net.supernet_of(ipaddress.ip_network("100.64.0.0/10")) or net.overlaps(
-                ipaddress.ip_network("100.64.0.0/10"))
-        return False
+        if "/" not in src:
+            return False
+        try:
+            net = ipaddress.ip_network(src, strict=False)
+        except ValueError:
+            return False
+        return any(
+            net.version == tailnet.version and net.overlaps(tailnet)
+            for tailnet in map(ipaddress.ip_network, self.TAILNET_RANGES)
+        )
+
+    def test_wide_source_guard_catches_ipv4_and_ipv6_ranges(self) -> None:
+        for wide in (
+            "*", "autogroup:tagged", "autogroup:member", "tag:*", "0.0.0.0/0", "100.64.0.0/10",
+            "100.100.0.0/16", "100.85.46.118/32", "::/0", "fd7a::/16", "fd7a:115c:a1e0::/48",
+            "fd7a:115c:a1e0:ab12::/64", "fd7a:115c:a1e0::1/128",
+        ):
+            self.assertTrue(self._is_wide_source(wide), wide)
+        for narrow in (
+            "tag:murmur-api", "group:dollhouse-admins", "tinyland-sting", "10.0.0.0/8",
+            "192.168.0.0/16", "fd00::/16", "2001:db8::/32",
+        ):
+            self.assertFalse(self._is_wide_source(narrow), narrow)
+        # Mutation: a grant from an IPv6 tailnet range to the api is caught.
+        mutated = {"src": ["fd7a:115c:a1e0::/48"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443"]}
+        self.assertTrue([s for s in mutated["src"] if self._is_wide_source(s)])
 
     def test_no_wide_source_reaches_murmur_api_or_the_receiver(self) -> None:
         guarded = (self.MURMUR_API, self.MURMUR_RECEIVER)

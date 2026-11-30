@@ -197,10 +197,9 @@
 -- receiver on 22. The two user identities of group:dollhouse-admins reach
 -- it on 22 and not on 8443, 443 or 80. Neo and sting do not reach it on
 -- 22. Another receiver is denied on 22 and 8443. sshTests pins that the
--- receiver holds no Tailscale SSH right as a source, that the admins get
--- no Tailscale SSH to it as root, jsullivan2 or admin, and that neo and
--- sting get none. The admins' check-mode rule for the user jess is pinned
--- by tests/test_policy_contract.py.
+-- receiver holds no Tailscale SSH right as a source, that neo and sting
+-- get none, and that the two admin identities get check mode as jess and
+-- nothing as root, jsullivan2 or admin (sshCheckTests, after the rest).
 let T = ../types/ACL.dhall
 
 let C = ../constants.dhall
@@ -1311,7 +1310,7 @@ let tests
         }
       ]
 
-let sshTests
+let sshDenyTests
     : List T.SSHDenyTest
     = [ { src = C.tag.mx_relay
         , dst =
@@ -1535,14 +1534,6 @@ let sshTests
           ]
         , deny = sshUsers
         }
-      , { src = C.user.jess_sulliwood
-        , dst = [ C.tag.murmur_receiver ]
-        , deny = [ "root", "jsullivan2", "admin" ]
-        }
-      , { src = C.user.jsullivan2_gmail
-        , dst = [ C.tag.murmur_receiver ]
-        , deny = [ "root", "jsullivan2", "admin" ]
-        }
       , { src = "tinyland-neo"
         , dst = [ C.tag.murmur_receiver ]
         , deny = sshUsers
@@ -1552,5 +1543,35 @@ let sshTests
         , deny = sshUsers
         }
       ]
+
+let denyRows =
+      \(rows : List T.SSHDenyTest) ->
+        List/fold
+          T.SSHDenyTest
+          rows
+          (List T.SSHTest)
+          ( \(row : T.SSHDenyTest) ->
+            \(acc : List T.SSHTest) ->
+              [ T.SSHTest.Deny row ] # acc
+          )
+          ([] : List T.SSHTest)
+
+let sshCheckTests
+    : List T.SSHTest
+    = [ T.SSHTest.Check
+          { src = C.user.jess_sulliwood
+          , dst = [ C.tag.murmur_receiver ]
+          , check = [ "jess" ]
+          , deny = [ "root", "jsullivan2", "admin" ]
+          }
+      , T.SSHTest.Check
+          { src = C.user.jsullivan2_gmail
+          , dst = [ C.tag.murmur_receiver ]
+          , check = [ "jess" ]
+          , deny = [ "root", "jsullivan2", "admin" ]
+          }
+      ]
+
+let sshTests = denyRows sshDenyTests # sshCheckTests
 
 in  { tests, sshTests }

@@ -7,6 +7,10 @@
 -- SSHDenyTest: an sshTests row with only the fields it sets. Tailscale's
 -- read-back may drop an empty list and change the canonical digest, so the
 -- type gains accept or check only when a test needs a non-empty one.
+--
+-- SSHCheckTest: an sshTests row that also pins a check-mode user, with a
+-- non-empty check list (TIN-8964). SSHTest is the union the policy
+-- renders; dhall-to-json writes each alternative as its bare record.
 let ACLRule = { action : Text, src : List Text, dst : List Text }
 
 let SSHRule =
@@ -25,6 +29,11 @@ let Host = { mapKey : Text, mapValue : Text }
 let ACLTest = { src : Text, proto : Text, accept : List Text, deny : List Text }
 
 let SSHDenyTest = { src : Text, dst : List Text, deny : List Text }
+
+let SSHCheckTest =
+      { src : Text, dst : List Text, check : List Text, deny : List Text }
+
+let SSHTest = < Deny : SSHDenyTest | Check : SSHCheckTest >
 
 let Group = { mapKey : Text, mapValue : List Text }
 
@@ -66,6 +75,8 @@ in  { ACLRule
     , Host
     , ACLTest
     , SSHDenyTest
+    , SSHCheckTest
+    , SSHTest
     , Group
     , TagOwner
     , Fragment

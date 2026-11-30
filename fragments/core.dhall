@@ -73,7 +73,11 @@
 -- (Recommended)"). The Murmur tenant's OAuth client holds tag:murmur-prober
 -- and tag:murmur-console, and Tailscale lets a client apply a tag that one
 -- of its own tags owns (kb/1068, "Apply a tag from another tag"), so that
--- client mints receiver keys with no console edit. The tag does not own
+-- client mints receiver keys with no console edit. A device carrying
+-- tag:murmur-prober can likely add tag:murmur-receiver to itself without a
+-- new key (tailscale/tailscale#20365), gaining tag:murmur-api tcp:8443;
+-- Jess accepted this (TIN-8964, Jess 2026-11-30 "Accept it and merge").
+-- The tag does not own
 -- itself: no credential holds tag:murmur-receiver and asks for a subset of
 -- its tags, which is the only case self-ownership serves. It owns no tag.
 -- Its two grants are in fragments/grants.dhall and its Tailscale SSH rule
