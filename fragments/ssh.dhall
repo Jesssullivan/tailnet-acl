@@ -21,8 +21,12 @@
 -- murmur-receiver (Linear TIN-8964; Jess, comment 7399cda0): admin SSH in
 -- is allowed only while a box is on the bench. group:dollhouse-admins gets
 -- Tailscale SSH to tag:murmur-receiver in check mode, as the box's one
--- login user jess only (TIN-8964 b14ee5a6, "One named user, always"; the
--- Murmur seat's seed --user, 16aae878). checkPeriod is unset, so each
+-- login user (TIN-8964 b14ee5a6, "One named user, always"). That user is
+-- penguin on every receiver (TIN-7811 e01aabb0 row -ac, "One fixed name,
+-- `penguin` (Recommended)"). jess is listed only for the bench Pi, whose
+-- seed set jess before -ac. Remove jess when the Murmur seat reports the
+-- bench Pi re-flashed (TIN-8964, TIN-7811 e01aabb0 -ac). checkPeriod is
+-- unset, so each
 -- session re-authenticates on Tailscale's default period of 12 hours.
 -- No tagged source and no other group has a rule to the tag. The bench
 -- limit is procedure: this policy cannot tell where a box is.
@@ -111,7 +115,7 @@ let ssh
       , { action = "check"
         , src = [ C.group.dollhouse_admins ]
         , dst = [ C.tag.murmur_receiver ]
-        , users = [ "jess" ]
+        , users = [ "penguin", "jess" ]
         }
       ]
 

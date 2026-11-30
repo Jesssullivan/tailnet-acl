@@ -198,8 +198,9 @@
 -- it on 22 and not on 8443, 443 or 80. Neo and sting do not reach it on
 -- 22. Another receiver is denied on 22 and 8443. sshTests pins that the
 -- receiver holds no Tailscale SSH right as a source, that neo and sting
--- get none, and that the two admin identities get check mode as jess and
--- nothing as root, jsullivan2 or admin (sshCheckTests, after the rest).
+-- get none, and that the two admin identities get check mode as penguin
+-- and jess and nothing as root, jsullivan2 or admin (sshCheckTests, after
+-- the rest). Those deny-all rows also deny penguin (TIN-7811 e01aabb0 -ac).
 let T = ../types/ACL.dhall
 
 let C = ../constants.dhall
@@ -304,6 +305,8 @@ let murmurReceiverSeatDeny =
       [ "${C.tag.murmur_receiver}:22", "${C.tag.murmur_receiver}:8443" ]
 
 let sshUsers = [ "root", "jess", "jsullivan2", "admin" ]
+
+let receiverSshUsers = sshUsers # [ "penguin" ]
 
 let cadeMemoryWriterSenderDeny =
       [ "${C.tag.cade_memory_writer}:80"
@@ -1532,15 +1535,15 @@ let sshDenyTests
           , C.tag.switch
           , C.tag.murmur_receiver
           ]
-        , deny = sshUsers
+        , deny = receiverSshUsers
         }
       , { src = "tinyland-neo"
         , dst = [ C.tag.murmur_receiver ]
-        , deny = sshUsers
+        , deny = receiverSshUsers
         }
       , { src = "tinyland-sting"
         , dst = [ C.tag.murmur_receiver ]
-        , deny = sshUsers
+        , deny = receiverSshUsers
         }
       ]
 
@@ -1561,13 +1564,13 @@ let sshCheckTests
     = [ T.SSHTest.Check
           { src = C.user.jess_sulliwood
           , dst = [ C.tag.murmur_receiver ]
-          , check = [ "jess" ]
+          , check = [ "penguin", "jess" ]
           , deny = [ "root", "jsullivan2", "admin" ]
           }
       , T.SSHTest.Check
           { src = C.user.jsullivan2_gmail
           , dst = [ C.tag.murmur_receiver ]
-          , check = [ "jess" ]
+          , check = [ "penguin", "jess" ]
           , deny = [ "root", "jsullivan2", "admin" ]
           }
       ]
