@@ -225,6 +225,20 @@
 -- alias. Pinned by tests/test_policy_contract.py and by policy tests in
 -- fragments/tests.dhall.
 --
+-- tag:murmur-receiver, a Murmur receiver box at a customer site (Linear
+-- TIN-8964; Jess, comment 7399cda0, "API 8443 only, lab seat lands
+-- (Recommended)"). Two rows after the stage-edge row:
+--   * the receiver reaches tag:murmur-api on tcp:8443 and nothing else.
+--     It is the only row that names the tag as a source.
+--   * group:dollhouse-admins reaches the receiver on tcp:22 only, which
+--     the check-mode Tailscale SSH rule for the user jess in
+--     fragments/ssh.dhall needs.
+--     Tagged neo and sting match no group, so they have no path in.
+-- "Only while a box is on the bench" is procedure, not policy: this file
+-- cannot see where a box is. The tag has no nodeAttr, autoApprover or host
+-- alias. Pinned by tests/test_policy_contract.py and by policy tests in
+-- fragments/tests.dhall.
+--
 -- icebox (Linear TIN-7812; Jess's rulings IB-1 and IB-3 to IB-7, comments
 -- b0d7c34e and ba40e1a6; folds Jesssullivan/tailnet-acl#65, TIN-7811,
 -- R-ICEBOX-20261030-a). Seven rows at the end of the list. They are the
@@ -524,6 +538,11 @@ let grants
           ]
           [ C.tag.stage_edge ]
           [ "tcp:443" ]
+      , G.net [ C.tag.murmur_receiver ] [ C.tag.murmur_api ] [ "tcp:8443" ]
+      , G.net
+          [ C.group.dollhouse_admins ]
+          [ C.tag.murmur_receiver ]
+          [ "tcp:22" ]
       , G.net [ "tinyland-neo" ] [ C.tag.annotate_edge ] [ "tcp:443" ]
       , G.net [ C.tag.annotate_upstream ] [ C.tag.annotate ] [ "tcp:443" ]
       , G.net

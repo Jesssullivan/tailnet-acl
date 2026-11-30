@@ -57,12 +57,31 @@
 --     Tailscale lets such a client apply a subset of its tags only when one
 --     of its tags owns each requested tag (kb/1068, "Apply a tag from
 --     another tag"), so the tag owns itself. Only a holder of
---     tag:murmur-prober can apply it; no other tag gains anything. It owns
---     no other tag.
+--     tag:murmur-prober can apply it; no other tag gains anything. It also
+--     owns tag:murmur-receiver (TIN-8964 16aae878), below, and no other tag.
 --   * tag:murmur-console is the console's tailnet Service. The operator
 --     mints it, so it is owned like tag:murmur-api, by tag:k8s-operator
 --     plus the admins. It owns no tag.
 -- Their grants live in fragments/grants.dhall.
+--
+-- tag:murmur-receiver (Linear TIN-8964; Jess, comment 7399cda0, "API 8443
+-- only, lab seat lands (Recommended)", after R-MURMUR-20261130-n on
+-- TIN-7811 9021c2fd). It marks a Murmur receiver box at a customer site,
+-- joined with one pre-approved, single-use, short-lived key that the
+-- Murmur seat mints (TIN-8964 b14ee5a6). It is owned by tag:murmur-prober
+-- and autogroup:admin (TIN-8964 16aae878, "Tag ownership in the PR
+-- (Recommended)"). The Murmur tenant's OAuth client holds tag:murmur-prober
+-- and tag:murmur-console, and Tailscale lets a client apply a tag that one
+-- of its own tags owns (kb/1068, "Apply a tag from another tag"), so that
+-- client mints receiver keys with no console edit. A device carrying
+-- tag:murmur-prober can likely add tag:murmur-receiver to itself without a
+-- new key (tailscale/tailscale#20365), gaining tag:murmur-api tcp:8443;
+-- Jess accepted this (TIN-8964, Jess 2026-11-30 "Accept it and merge").
+-- The tag does not own
+-- itself: no credential holds tag:murmur-receiver and asks for a subset of
+-- its tags, which is the only case self-ownership serves. It owns no tag.
+-- Its two grants are in fragments/grants.dhall and its Tailscale SSH rule
+-- in fragments/ssh.dhall.
 --
 -- tag:penguincam-dev and tag:penguincam-prod (Linear TIN-8188). The Murmur
 -- camera node's device tags. The Murmur tenant's OAuth client holds both and
@@ -236,6 +255,9 @@ let tagOwners
       , { mapKey = C.tag.murmur_console
         , mapValue =
           [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
+        }
+      , { mapKey = C.tag.murmur_receiver
+        , mapValue = [ C.tag.murmur_prober, C.autogroup.admin ]
         }
       , { mapKey = C.tag.penguincam_dev
         , mapValue = [ C.tag.penguincam_dev, C.autogroup.admin ]

@@ -269,6 +269,14 @@
 	"dst": ["tag:stage-edge"],
 	"ip": ["tcp:443"]
 }, {
+	"src": ["tag:murmur-receiver"],
+	"dst": ["tag:murmur-api"],
+	"ip": ["tcp:8443"]
+}, {
+	"src": ["group:dollhouse-admins"],
+	"dst": ["tag:murmur-receiver"],
+	"ip": ["tcp:22"]
+}, {
 	"src": ["tinyland-neo"],
 	"dst": ["tag:annotate-edge"],
 	"ip": ["tcp:443"]
