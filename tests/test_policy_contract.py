@@ -3200,8 +3200,9 @@ class PolicyContractTest(unittest.TestCase):
     # Murmur tenant OAuth client can mint its keys (16aae878). One grant
     # out, to tag:murmur-api on tcp:8443. One grant in, from
     # group:dollhouse-admins on tcp:22, for one check-mode Tailscale SSH rule
-    # for the user jess (b14ee5a6). "Only while a box is on the bench" is
-    # procedure; the policy cannot express it.
+    # for the users penguin and jess (b14ee5a6, TIN-7811 e01aabb0 -ac).
+    # "Only while a box is on the bench" is procedure; the policy cannot
+    # express it.
     MURMUR_RECEIVER = "tag:murmur-receiver"
     MURMUR_RECEIVER_OUT_GRANT = {
         "src": ["tag:murmur-receiver"], "dst": ["tag:murmur-api"], "ip": ["tcp:8443"],
@@ -3213,7 +3214,9 @@ class PolicyContractTest(unittest.TestCase):
         "action": "check",
         "src": ["group:dollhouse-admins"],
         "dst": ["tag:murmur-receiver"],
-        "users": ["jess"],
+        # penguin is the ruled login (TIN-7811 e01aabb0 -ac). jess is only
+        # for the bench Pi until it is re-flashed.
+        "users": ["penguin", "jess"],
     }
     MURMUR_RECEIVER_ADMIN_USERS = ("jess@sulliwood.org", "jsullivan2@gmail.com")
     MURMUR_RECEIVER_POLICY_TESTS = [
@@ -3258,14 +3261,17 @@ class PolicyContractTest(unittest.TestCase):
                 "tinyland-petting-zoo-mini", "tag:dollhouse", "tag:dev", "tag:switch",
                 "tag:murmur-receiver",
             ],
-            "deny": ["root", "jess", "jsullivan2", "admin"],
+            "deny": ["root", "jess", "jsullivan2", "admin", "penguin"],
         },
     ] + [
-        {"src": src, "dst": ["tag:murmur-receiver"], "deny": ["root", "jess", "jsullivan2", "admin"]}
+        {"src": src, "dst": ["tag:murmur-receiver"], "deny": ["root", "jess", "jsullivan2", "admin", "penguin"]}
         for src in ("tinyland-neo", "tinyland-sting")
     ] + [
-        # The one positive pin: check mode as jess for both admin identities.
-        {"src": src, "dst": ["tag:murmur-receiver"], "check": ["jess"], "deny": ["root", "jsullivan2", "admin"]}
+        # The one positive pin: check mode as penguin and jess for both admin identities.
+        {
+            "src": src, "dst": ["tag:murmur-receiver"],
+            "check": ["penguin", "jess"], "deny": ["root", "jsullivan2", "admin"],
+        }
         for src in MURMUR_RECEIVER_ADMIN_USERS
     ]
 
