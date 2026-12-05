@@ -34,6 +34,13 @@
 -- device can mint it. It owns no tag. Its grants live in
 -- fragments/grants.dhall.
 --
+-- tag:gcp-cold: the mail standby pod on the GCP cluster blahaj-dr (Linear
+-- TIN-2632; Jess's answers of December 5, 2026: "Yes, tailnet sidecar").
+-- Only that pod joins, through a Tailscale sidecar, as blahaj-dr-mail. Owned
+-- like tag:sip-relay, by autogroup:admin and group:dollhouse-admins only, so
+-- the key is minted with the tailnet admin API key and no tagged device can
+-- mint it. It owns no tag. Its grants live in fragments/grants.dhall.
+--
 -- tag:app-edge: a small public edge host (Linear TIN-7649). It follows the
 -- tag:sip-relay shape. Owned by autogroup:admin and group:dollhouse-admins
 -- only, so no tagged device can mint it. It owns no tag. Its grants live in
@@ -243,6 +250,9 @@ let tagOwners
         , mapValue = [ C.autogroup.admin, C.group.dollhouse_admins ]
         }
       , { mapKey = C.tag.app_edge
+        , mapValue = [ C.autogroup.admin, C.group.dollhouse_admins ]
+        }
+      , { mapKey = C.tag.gcp_cold
         , mapValue = [ C.autogroup.admin, C.group.dollhouse_admins ]
         }
       , { mapKey = C.tag.murmur_api

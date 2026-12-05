@@ -369,6 +369,12 @@ class PolicyContractTest(unittest.TestCase):
         {"src": ["tinyland-sting"], "dst": ["tag:mx-relay"], "ip": ["tcp:22"]},
         {"src": ["group:dollhouse-admins"], "dst": ["tag:mx-relay"], "ip": ["tcp:22"]},
         {"src": ["tag:mx-relay"], "dst": ["tinyland-honey"], "ip": ["tcp:25", "tcp:465"]},
+        # Linear TIN-2632 (Jess, December 5, 2026, "Yes, tailnet sidecar"):
+        # relay-1 passes IMAP and submission to honey, with the blahaj-dr
+        # mail standby as the backup, and the standby relays out through it.
+        {"src": ["tag:mx-relay"], "dst": ["tinyland-honey"], "ip": ["tcp:993", "tcp:587"]},
+        {"src": ["tag:mx-relay"], "dst": ["tag:gcp-cold"], "ip": ["tcp:993", "tcp:587"]},
+        {"src": ["tag:gcp-cold"], "dst": ["tag:mx-relay"], "ip": ["tcp:25"]},
         {"src": ["tag:mx-relay"], "dst": ["tinyland-loki-push"], "ip": ["tcp:443"]},
     ]
     EXPORTER_EGRESS_GRANT = {
@@ -480,7 +486,7 @@ class PolicyContractTest(unittest.TestCase):
         # The loki-push alias is reached only by the relay shipper row.
         self.assertEqual(
             [row for row in self.policy["grants"] if "tinyland-loki-push" in row["dst"]],
-            [self.MX_RELAY_GRANTS[5]],
+            [self.MX_RELAY_GRANTS[-1]],
         )
         for row in self.policy["acls"]:
             self.assertFalse(any(d.startswith("tinyland-loki-push:") for d in row["dst"]), row)
@@ -502,6 +508,10 @@ class PolicyContractTest(unittest.TestCase):
             {
                 ("tinyland-honey", "tcp:25"),
                 ("tinyland-honey", "tcp:465"),
+                ("tinyland-honey", "tcp:993"),
+                ("tinyland-honey", "tcp:587"),
+                ("tag:gcp-cold", "tcp:993"),
+                ("tag:gcp-cold", "tcp:587"),
                 ("tinyland-loki-push", "tcp:443"),
             },
         )
@@ -531,7 +541,7 @@ class PolicyContractTest(unittest.TestCase):
         # relay:25 are retired (R-C1011); honey is the one tailnet SMTP client.
         self.assertEqual(
             [row for row in self.policy["grants"] if any(self._names_relay(d) for d in row["dst"])],
-            [self.EXPORTER_EGRESS_GRANT] + self.MX_RELAY_GRANTS[:4],
+            [self.EXPORTER_EGRESS_GRANT] + self.MX_RELAY_GRANTS[:4] + [self.MX_RELAY_GRANTS[7]],
         )
         for row in self.policy["acls"]:
             self.assertFalse(
@@ -544,7 +554,8 @@ class PolicyContractTest(unittest.TestCase):
             and {"tcp:25", "*"} & set(row.get("ip", ["*"]))
             for src in row["src"]
         }
-        self.assertEqual(smtp_sources, {"tinyland-honey"})
+        # The blahaj-dr mail standby is the second smarthost client (TIN-2632).
+        self.assertEqual(smtp_sources, {"tinyland-honey", "tag:gcp-cold"})
 
     def test_exporter_egress_scrape_of_relay_is_an_intentional_keep(self) -> None:
         # Outside R-C1011's enumerated list, kept on purpose: the existing
@@ -877,7 +888,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:tinyland-lab-ci-ephemeral", "tag:tinyland-lab-nix-target",
                 "tag:ci-agent", "tag:kvm-proxy",
                 "tag:tag-authority", "tag:gftb-idp", "tag:tofu-state", "tag:infra-idp",
-                "tag:interim-build", "tag:honey-relay", "tag:mx-relay", "tag:sip-relay",
+                "tag:interim-build", "tag:honey-relay", "tag:mx-relay", "tag:sip-relay", "tag:gcp-cold",
                 "tag:app-edge", "tag:murmur-api", "tag:murmur-prober", "tag:murmur-console",
                 "tag:murmur-receiver",
                 "tag:penguincam-dev", "tag:penguincam-prod",
