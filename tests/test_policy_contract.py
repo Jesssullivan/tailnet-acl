@@ -385,10 +385,13 @@ class PolicyContractTest(unittest.TestCase):
     MX_RELAY_POLICY_TEST = {
         "src": "tag:mx-relay",
         "proto": "tcp",
-        "accept": ["tinyland-honey:25", "tinyland-honey:465", "tinyland-loki-push:443"],
+        "accept": [
+            "tinyland-honey:25", "tinyland-honey:465", "tinyland-honey:587",
+            "tinyland-honey:993", "tinyland-loki-push:443",
+        ],
         "deny": [
             "tinyland-honey:22", "tinyland-honey:80", "tinyland-honey:443",
-            "tinyland-honey:587", "tinyland-honey:2379", "tinyland-honey:6443",
+            "tinyland-honey:2379", "tinyland-honey:6443",
             "tinyland-honey:9100", "tinyland-honey:9345", "tinyland-honey:10250",
             "tinyland-bumble:22", "tinyland-bumble:25", "tinyland-bumble:443",
             "tinyland-bumble:465", "tinyland-bumble:6443", "tinyland-bumble:9345",
