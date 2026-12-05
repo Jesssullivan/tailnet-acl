@@ -107,6 +107,22 @@
 	"ip": ["tcp:25", "tcp:465"]
 }, {
 	"src": ["tag:mx-relay"],
+	"dst": ["tinyland-honey"],
+	"ip": ["tcp:993", "tcp:587"]
+}, {
+	"src": ["tag:mx-relay"],
+	"dst": ["tag:gcp-cold"],
+	"ip": ["tcp:993", "tcp:587"]
+}, {
+	"src": ["tinyland-honey"],
+	"dst": ["tag:gcp-cold"],
+	"ip": ["tcp:10025"]
+}, {
+	"src": ["tag:gcp-cold"],
+	"dst": ["tag:mx-relay"],
+	"ip": ["tcp:25"]
+}, {
+	"src": ["tag:mx-relay"],
 	"dst": ["tinyland-loki-push"],
 	"ip": ["tcp:443"]
 }, {

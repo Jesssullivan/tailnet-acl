@@ -87,6 +87,17 @@
 -- The tag has no SSH rule, nodeAttr, autoApprover or host alias. Pinned by
 -- tests/test_policy_contract.py and by policy tests in fragments/tests.dhall.
 --
+-- tag:gcp-cold, the mail standby on blahaj-dr (Linear TIN-2632, runbook
+-- blahaj docs/operations/runbooks/mail-access-wan-failover.md). Four rows:
+--   * tag:mx-relay reaches honey on tcp 993 and 587, so relay-1 can pass
+--     IMAP and submission through to honey.
+--   * tag:mx-relay reaches the standby on tcp 993 and 587, the backup
+--     upstream when honey is gone.
+--   * honey reaches the standby on tcp 10025, the dsync push.
+--   * the standby reaches tag:mx-relay on tcp 25, its smarthost.
+-- The tag has no SSH rule, nodeAttr, autoApprover or host alias. Pinned by
+-- tests/test_policy_contract.py and by policy tests in fragments/tests.dhall.
+--
 -- tag:app-edge, a small public edge host (Linear TIN-7649). Two rows, and
 -- nothing names the tag as a source, so the host has no outbound tailnet
 -- reach.
@@ -386,6 +397,10 @@ let grants
       , G.net [ "tinyland-sting" ] [ C.tag.mx_relay ] [ "tcp:22" ]
       , G.net [ C.group.dollhouse_admins ] [ C.tag.mx_relay ] [ "tcp:22" ]
       , G.net [ C.tag.mx_relay ] [ "tinyland-honey" ] [ "tcp:25", "tcp:465" ]
+      , G.net [ C.tag.mx_relay ] [ "tinyland-honey" ] [ "tcp:993", "tcp:587" ]
+      , G.net [ C.tag.mx_relay ] [ C.tag.gcp_cold ] [ "tcp:993", "tcp:587" ]
+      , G.net [ "tinyland-honey" ] [ C.tag.gcp_cold ] [ "tcp:10025" ]
+      , G.net [ C.tag.gcp_cold ] [ C.tag.mx_relay ] [ "tcp:25" ]
       , G.net [ C.tag.mx_relay ] [ "tinyland-loki-push" ] [ "tcp:443" ]
       , G.net [ "tinyland-neo" ] [ C.tag.sip_relay ] [ "tcp:22" ]
       , G.net [ "tinyland-sting" ] [ C.tag.sip_relay ] [ "tcp:22" ]

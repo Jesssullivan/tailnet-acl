@@ -60,6 +60,7 @@ let tag =
       , honey_relay = "tag:honey-relay"
       , mx_relay = "tag:mx-relay"
       , sip_relay = "tag:sip-relay"
+      , gcp_cold = "tag:gcp-cold"
       , app_edge = "tag:app-edge"
       , murmur_api = "tag:murmur-api"
       , murmur_prober = "tag:murmur-prober"
