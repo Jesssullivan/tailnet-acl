@@ -122,6 +122,10 @@
 	"dst": ["tag:mx-relay"],
 	"ip": ["tcp:25"]
 }, {
+	"src": ["tag:gcp-cold"],
+	"dst": ["tag:mi-portal-db"],
+	"ip": ["tcp:5432"]
+}, {
 	"src": ["tag:mx-relay"],
 	"dst": ["tinyland-loki-push"],
 	"ip": ["tcp:443"]

@@ -41,6 +41,13 @@
 -- the key is minted with the tailnet admin API key and no tagged device can
 -- mint it. It owns no tag. Its grants live in fragments/grants.dhall.
 --
+-- tag:mi-portal-db (Linear TIN-3057; Jess, ruling R-DR-20261205B, TIN-5125
+-- comment d077ddf9). It marks the tailnet device of one Kubernetes Service on
+-- honey: the mi-portal Postgres, exposed by the honey Tailscale operator on
+-- tcp 5432 so the blahaj-dr standby can stream from it. The operator mints
+-- it, so it is owned like tag:murmur-api, by tag:k8s-operator plus the
+-- admins. It owns no tag. Its one grant lives in fragments/grants.dhall.
+--
 -- tag:app-edge: a small public edge host (Linear TIN-7649). It follows the
 -- tag:sip-relay shape. Owned by autogroup:admin and group:dollhouse-admins
 -- only, so no tagged device can mint it. It owns no tag. Its grants live in
@@ -254,6 +261,10 @@ let tagOwners
         }
       , { mapKey = C.tag.gcp_cold
         , mapValue = [ C.autogroup.admin, C.group.dollhouse_admins ]
+        }
+      , { mapKey = C.tag.mi_portal_db
+        , mapValue =
+          [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
         }
       , { mapKey = C.tag.murmur_api
         , mapValue =

@@ -61,6 +61,7 @@ let tag =
       , mx_relay = "tag:mx-relay"
       , sip_relay = "tag:sip-relay"
       , gcp_cold = "tag:gcp-cold"
+      , mi_portal_db = "tag:mi-portal-db"
       , app_edge = "tag:app-edge"
       , murmur_api = "tag:murmur-api"
       , murmur_prober = "tag:murmur-prober"

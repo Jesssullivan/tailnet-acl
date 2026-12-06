@@ -98,6 +98,13 @@
 -- The tag has no SSH rule, nodeAttr, autoApprover or host alias. Pinned by
 -- tests/test_policy_contract.py and by policy tests in fragments/tests.dhall.
 --
+-- tag:mi-portal-db, the mi-portal Postgres on honey (Linear TIN-3057,
+-- ruling R-DR-20261205B). One row: the blahaj-dr standby, tag:gcp-cold,
+-- reaches it on tcp 5432 for streaming replication. No other source
+-- reaches it. Nothing names the tag as a source, so the device has no
+-- outbound tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover
+-- or host alias. Pinned by tests/test_policy_contract.py.
+--
 -- tag:app-edge, a small public edge host (Linear TIN-7649). Two rows, and
 -- nothing names the tag as a source, so the host has no outbound tailnet
 -- reach.
@@ -401,6 +408,7 @@ let grants
       , G.net [ C.tag.mx_relay ] [ C.tag.gcp_cold ] [ "tcp:993", "tcp:587" ]
       , G.net [ "tinyland-honey" ] [ C.tag.gcp_cold ] [ "tcp:10025" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mx_relay ] [ "tcp:25" ]
+      , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.mx_relay ] [ "tinyland-loki-push" ] [ "tcp:443" ]
       , G.net [ "tinyland-neo" ] [ C.tag.sip_relay ] [ "tcp:22" ]
       , G.net [ "tinyland-sting" ] [ C.tag.sip_relay ] [ "tcp:22" ]
