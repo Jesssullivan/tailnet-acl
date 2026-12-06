@@ -892,6 +892,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:ci-agent", "tag:kvm-proxy",
                 "tag:tag-authority", "tag:gftb-idp", "tag:tofu-state", "tag:infra-idp",
                 "tag:interim-build", "tag:honey-relay", "tag:mx-relay", "tag:sip-relay", "tag:gcp-cold",
+                "tag:mi-portal-db",
                 "tag:app-edge", "tag:murmur-api", "tag:murmur-prober", "tag:murmur-console",
                 "tag:murmur-receiver",
                 "tag:penguincam-dev", "tag:penguincam-prod",
@@ -2573,6 +2574,42 @@ class PolicyContractTest(unittest.TestCase):
     def test_ssh_tests_deny_tailscale_ssh_to_app_edge(self) -> None:
         for entry in self.APP_EDGE_SSH_TESTS:
             self.assertIn(entry, self.policy["sshTests"])
+
+    # tag:mi-portal-db, the mi-portal Postgres Service the honey Tailscale
+    # operator exposes on tcp 5432 (Linear TIN-3057, ruling R-DR-20261205B,
+    # TIN-5125 d077ddf9). One grant in, from the blahaj-dr standby, nothing
+    # out. It holds finance data, so no seat, group or user reaches it.
+    MI_PORTAL_DB = "tag:mi-portal-db"
+    MI_PORTAL_DB_GRANTS = [
+        {"src": ["tag:gcp-cold"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
+    ]
+
+    def _names_mi_portal_db(self, endpoint: str) -> bool:
+        return endpoint == self.MI_PORTAL_DB or endpoint.startswith(f"{self.MI_PORTAL_DB}:")
+
+    def test_mi_portal_db_is_owned_like_operator_tags_and_owns_no_tag(self) -> None:
+        owners = self.policy["tagOwners"]
+        self.assertEqual(
+            owners[self.MI_PORTAL_DB],
+            ["tag:k8s-operator", "autogroup:admin", "group:dollhouse-admins"],
+        )
+        self.assertFalse([tag for tag, who in owners.items() if self.MI_PORTAL_DB in who])
+        self.assertNotIn(self.MI_PORTAL_DB, self.policy["hosts"])
+
+    def test_mi_portal_db_inbound_is_exactly_the_standby(self) -> None:
+        self.assertEqual(
+            [row for row in self.policy["grants"] if any(self._names_mi_portal_db(d) for d in row["dst"])],
+            self.MI_PORTAL_DB_GRANTS,
+        )
+        for row in self.policy["acls"]:
+            self.assertFalse(any(self._names_mi_portal_db(d) for d in row["dst"]), row)
+        for rule in self.policy["ssh"]:
+            self.assertFalse(any(self._names_mi_portal_db(d) for d in rule["dst"]), rule)
+
+    def test_mi_portal_db_is_never_a_source(self) -> None:
+        for surface in ("acls", "grants", "ssh"):
+            for rule in self.policy[surface]:
+                self.assertFalse(any(self._names_mi_portal_db(s) for s in rule["src"]), rule)
 
     # tag:murmur-api, one Kubernetes Service the honey Tailscale operator
     # exposes on tcp 8443 (Linear TIN-8187). The operator mints the tag, so it
