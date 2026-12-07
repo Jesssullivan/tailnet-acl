@@ -892,7 +892,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:ci-agent", "tag:kvm-proxy",
                 "tag:tag-authority", "tag:gftb-idp", "tag:tofu-state", "tag:infra-idp",
                 "tag:interim-build", "tag:honey-relay", "tag:mx-relay", "tag:sip-relay", "tag:gcp-cold",
-                "tag:mi-portal-db",
+                "tag:mi-portal-db", "tag:gftb-db",
                 "tag:app-edge", "tag:murmur-api", "tag:murmur-prober", "tag:murmur-console",
                 "tag:murmur-receiver",
                 "tag:penguincam-dev", "tag:penguincam-prod",
@@ -2610,6 +2610,42 @@ class PolicyContractTest(unittest.TestCase):
         for surface in ("acls", "grants", "ssh"):
             for rule in self.policy[surface]:
                 self.assertFalse(any(self._names_mi_portal_db(s) for s in rule["src"]), rule)
+
+    # tag:gftb-db, the GFTB member and Keycloak Postgres Services the honey
+    # Tailscale operator exposes on tcp 5432 (Linear TIN-3847, TIN-5125
+    # bf660737). One grant in, from the blahaj-dr standbys, nothing out. They
+    # hold member and identity data, so no seat, group or user reaches them.
+    GFTB_DB = "tag:gftb-db"
+    GFTB_DB_GRANTS = [
+        {"src": ["tag:gcp-cold"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
+    ]
+
+    def _names_gftb_db(self, endpoint: str) -> bool:
+        return endpoint == self.GFTB_DB or endpoint.startswith(f"{self.GFTB_DB}:")
+
+    def test_gftb_db_is_owned_like_operator_tags_and_owns_no_tag(self) -> None:
+        owners = self.policy["tagOwners"]
+        self.assertEqual(
+            owners[self.GFTB_DB],
+            ["tag:k8s-operator", "autogroup:admin", "group:dollhouse-admins"],
+        )
+        self.assertFalse([tag for tag, who in owners.items() if self.GFTB_DB in who])
+        self.assertNotIn(self.GFTB_DB, self.policy["hosts"])
+
+    def test_gftb_db_inbound_is_exactly_the_standbys(self) -> None:
+        self.assertEqual(
+            [row for row in self.policy["grants"] if any(self._names_gftb_db(d) for d in row["dst"])],
+            self.GFTB_DB_GRANTS,
+        )
+        for row in self.policy["acls"]:
+            self.assertFalse(any(self._names_gftb_db(d) for d in row["dst"]), row)
+        for rule in self.policy["ssh"]:
+            self.assertFalse(any(self._names_gftb_db(d) for d in rule["dst"]), rule)
+
+    def test_gftb_db_is_never_a_source(self) -> None:
+        for surface in ("acls", "grants", "ssh"):
+            for rule in self.policy[surface]:
+                self.assertFalse(any(self._names_gftb_db(s) for s in rule["src"]), rule)
 
     # tag:murmur-api, one Kubernetes Service the honey Tailscale operator
     # exposes on tcp 8443 (Linear TIN-8187). The operator mints the tag, so it

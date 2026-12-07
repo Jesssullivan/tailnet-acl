@@ -105,6 +105,13 @@
 -- outbound tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover
 -- or host alias. Pinned by tests/test_policy_contract.py.
 --
+-- tag:gftb-db, the GFTB member and Keycloak Postgres on honey (Linear
+-- TIN-3847, TIN-5125 bf660737). One row: the blahaj-dr standbys, tag:gcp-cold,
+-- reach them on tcp 5432 for streaming replication. No other source reaches
+-- them. Nothing names the tag as a source, so the devices have no outbound
+-- tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover or host
+-- alias. Pinned by tests/test_policy_contract.py.
+--
 -- tag:app-edge, a small public edge host (Linear TIN-7649). Two rows, and
 -- nothing names the tag as a source, so the host has no outbound tailnet
 -- reach.
@@ -409,6 +416,7 @@ let grants
       , G.net [ "tinyland-honey" ] [ C.tag.gcp_cold ] [ "tcp:10025" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mx_relay ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
+      , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
       , G.net [ C.tag.mx_relay ] [ "tinyland-loki-push" ] [ "tcp:443" ]
       , G.net [ "tinyland-neo" ] [ C.tag.sip_relay ] [ "tcp:22" ]
       , G.net [ "tinyland-sting" ] [ C.tag.sip_relay ] [ "tcp:22" ]

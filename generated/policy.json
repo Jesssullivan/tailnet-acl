@@ -113,6 +113,11 @@
 			"autogroup:admin",
 			"group:dollhouse-admins"
 		],
+		"tag:gftb-db": [
+			"tag:k8s-operator",
+			"autogroup:admin",
+			"group:dollhouse-admins"
+		],
 		"tag:gftb-idp": [
 			"autogroup:admin"
 		],
@@ -1101,6 +1106,17 @@
 			],
 			"dst": [
 				"tag:mi-portal-db"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
+				"tag:gcp-cold"
+			],
+			"dst": [
+				"tag:gftb-db"
 			],
 			"ip": [
 				"tcp:5432"
