@@ -112,6 +112,18 @@
 -- tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover or host
 -- alias. Pinned by tests/test_policy_contract.py.
 --
+-- tag:etcd-voter, the GCE etcd-only RKE2 server (Linear TIN-5125, Jess
+-- ca33e186). Three rows:
+--   * the voter reaches each home voter's rack LAN address on the etcd,
+--     supervisor, apiserver, kubelet and VXLAN ports. Those addresses are
+--     the etcd peer URLs. Honey's 192.168.70.0/24 route and sting's own
+--     192.168.70.12/32 route carry them.
+--   * the voter reaches the voters' tailnet addresses on 6443 and 9345, the
+--     join path through rke2.tinyland.dev.
+--   * honey, sting and bumble reach the voter on etcd, kubelet and VXLAN.
+-- No other source reaches it. The tag has no SSH rule, nodeAttr,
+-- autoApprover or host alias. Pinned by tests/test_policy_contract.py.
+--
 -- tag:app-edge, a small public edge host (Linear TIN-7649). Two rows, and
 -- nothing names the tag as a source, so the host has no outbound tailnet
 -- reach.
@@ -417,6 +429,24 @@ let grants
       , G.net [ C.tag.gcp_cold ] [ C.tag.mx_relay ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
+      , G.net
+          [ C.tag.etcd_voter ]
+          [ "192.168.70.10/32", "192.168.70.11/32", "192.168.70.12/32" ]
+          [ "tcp:2379"
+          , "tcp:2380"
+          , "tcp:6443"
+          , "tcp:9345"
+          , "tcp:10250"
+          , "udp:8472"
+          ]
+      , G.net
+          [ C.tag.etcd_voter ]
+          [ "tinyland-honey", "tinyland-sting", "tinyland-bumble" ]
+          [ "tcp:6443", "tcp:9345" ]
+      , G.net
+          [ "tinyland-honey", "tinyland-sting", "tinyland-bumble" ]
+          [ C.tag.etcd_voter ]
+          [ "tcp:2379", "tcp:2380", "tcp:10250", "udp:8472" ]
       , G.net [ C.tag.mx_relay ] [ "tinyland-loki-push" ] [ "tcp:443" ]
       , G.net [ "tinyland-neo" ] [ C.tag.sip_relay ] [ "tcp:22" ]
       , G.net [ "tinyland-sting" ] [ C.tag.sip_relay ] [ "tcp:22" ]

@@ -63,6 +63,7 @@ let tag =
       , gcp_cold = "tag:gcp-cold"
       , mi_portal_db = "tag:mi-portal-db"
       , gftb_db = "tag:gftb-db"
+      , etcd_voter = "tag:etcd-voter"
       , app_edge = "tag:app-edge"
       , murmur_api = "tag:murmur-api"
       , murmur_prober = "tag:murmur-prober"

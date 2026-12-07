@@ -56,6 +56,13 @@
 -- tag:mi-portal-db. It owns no tag. Its one grant lives in
 -- fragments/grants.dhall.
 --
+-- tag:etcd-voter (Linear TIN-5125; Jess, TIN-5125 comment ca33e186: the
+-- third voter "needs to be back and live on GCP or dreamcompute ASAP"). It
+-- marks the GCE etcd-only RKE2 server of tofu/stacks/gcp-etcd-voter in
+-- blahaj. An admin key mints it, so it is owned by autogroup:admin and
+-- group:dollhouse-admins only. It owns no tag. Its grants live in
+-- fragments/grants.dhall.
+--
 -- tag:app-edge: a small public edge host (Linear TIN-7649). It follows the
 -- tag:sip-relay shape. Owned by autogroup:admin and group:dollhouse-admins
 -- only, so no tagged device can mint it. It owns no tag. Its grants live in
@@ -277,6 +284,9 @@ let tagOwners
       , { mapKey = C.tag.gftb_db
         , mapValue =
           [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
+        }
+      , { mapKey = C.tag.etcd_voter
+        , mapValue = [ C.autogroup.admin, C.group.dollhouse_admins ]
         }
       , { mapKey = C.tag.murmur_api
         , mapValue =

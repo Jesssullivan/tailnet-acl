@@ -130,6 +130,18 @@
 	"dst": ["tag:gftb-db"],
 	"ip": ["tcp:5432"]
 }, {
+	"src": ["tag:etcd-voter"],
+	"dst": ["192.168.70.10/32", "192.168.70.11/32", "192.168.70.12/32"],
+	"ip": ["tcp:2379", "tcp:2380", "tcp:6443", "tcp:9345", "tcp:10250", "udp:8472"]
+}, {
+	"src": ["tag:etcd-voter"],
+	"dst": ["tinyland-honey", "tinyland-sting", "tinyland-bumble"],
+	"ip": ["tcp:6443", "tcp:9345"]
+}, {
+	"src": ["tinyland-honey", "tinyland-sting", "tinyland-bumble"],
+	"dst": ["tag:etcd-voter"],
+	"ip": ["tcp:2379", "tcp:2380", "tcp:10250", "udp:8472"]
+}, {
 	"src": ["tag:mx-relay"],
 	"dst": ["tinyland-loki-push"],
 	"ip": ["tcp:443"]
