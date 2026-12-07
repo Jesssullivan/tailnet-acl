@@ -892,7 +892,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:ci-agent", "tag:kvm-proxy",
                 "tag:tag-authority", "tag:gftb-idp", "tag:tofu-state", "tag:infra-idp",
                 "tag:interim-build", "tag:honey-relay", "tag:mx-relay", "tag:sip-relay", "tag:gcp-cold",
-                "tag:mi-portal-db", "tag:gftb-db",
+                "tag:mi-portal-db", "tag:gftb-db", "tag:etcd-voter",
                 "tag:app-edge", "tag:murmur-api", "tag:murmur-prober", "tag:murmur-console",
                 "tag:murmur-receiver",
                 "tag:penguincam-dev", "tag:penguincam-prod",
@@ -2646,6 +2646,46 @@ class PolicyContractTest(unittest.TestCase):
         for surface in ("acls", "grants", "ssh"):
             for rule in self.policy[surface]:
                 self.assertFalse(any(self._names_gftb_db(s) for s in rule["src"]), rule)
+
+    # tag:etcd-voter, the GCE etcd-only RKE2 server (Linear TIN-5125, Jess
+    # ca33e186). It holds a full etcd copy and the cluster CA, so only the
+    # three voters reach it, and it reaches only the voters' etcd, supervisor,
+    # apiserver, kubelet and VXLAN ports.
+    ETCD_VOTER = "tag:etcd-voter"
+    VOTER_HOSTS = ["tinyland-honey", "tinyland-sting", "tinyland-bumble"]
+    ETCD_VOTER_GRANTS = [
+        {
+            "src": ["tag:etcd-voter"],
+            "dst": ["192.168.70.10/32", "192.168.70.11/32", "192.168.70.12/32"],
+            "ip": ["tcp:2379", "tcp:2380", "tcp:6443", "tcp:9345", "tcp:10250", "udp:8472"],
+        },
+        {"src": ["tag:etcd-voter"], "dst": VOTER_HOSTS, "ip": ["tcp:6443", "tcp:9345"]},
+        {"src": VOTER_HOSTS, "dst": ["tag:etcd-voter"], "ip": ["tcp:2379", "tcp:2380", "tcp:10250", "udp:8472"]},
+    ]
+
+    def _names_etcd_voter(self, endpoint: str) -> bool:
+        return endpoint == self.ETCD_VOTER or endpoint.startswith(f"{self.ETCD_VOTER}:")
+
+    def test_etcd_voter_is_admin_owned_and_owns_no_tag(self) -> None:
+        owners = self.policy["tagOwners"]
+        self.assertEqual(owners[self.ETCD_VOTER], ["autogroup:admin", "group:dollhouse-admins"])
+        self.assertFalse([tag for tag, who in owners.items() if self.ETCD_VOTER in who])
+        self.assertNotIn(self.ETCD_VOTER, self.policy["hosts"])
+
+    def test_etcd_voter_grants_are_exactly_the_three_rows(self) -> None:
+        rows = [
+            row for row in self.policy["grants"]
+            if any(self._names_etcd_voter(e) for e in row["src"] + row["dst"])
+        ]
+        self.assertEqual(rows, self.ETCD_VOTER_GRANTS)
+        for surface in ("acls", "ssh"):
+            for rule in self.policy[surface]:
+                self.assertFalse(any(self._names_etcd_voter(e) for e in rule["src"] + rule["dst"]), rule)
+
+    def test_sting_route_to_its_own_lan_address_is_auto_approved(self) -> None:
+        # Sting advertises 192.168.70.12/32 so the voter reaches it without
+        # honey's subnet route. Sting carries tag:dollhouse.
+        self.assertIn("tag:dollhouse", self.policy["autoApprovers"]["routes"]["192.168.0.0/16"])
 
     # tag:murmur-api, one Kubernetes Service the honey Tailscale operator
     # exposes on tcp 8443 (Linear TIN-8187). The operator mints the tag, so it
