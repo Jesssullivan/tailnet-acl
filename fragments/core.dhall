@@ -48,6 +48,14 @@
 -- it, so it is owned like tag:murmur-api, by tag:k8s-operator plus the
 -- admins. It owns no tag. Its one grant lives in fragments/grants.dhall.
 --
+-- tag:gftb-db (Linear TIN-3847; Jess, TIN-5125 comment bf660737: second
+-- copies of Postgres go to GCP only). It marks the tailnet devices of two
+-- Kubernetes Services on honey: the GFTB member and Keycloak Postgres,
+-- exposed by the honey Tailscale operator on tcp 5432 so the blahaj-dr
+-- standbys can stream from them. The operator mints it, so it is owned like
+-- tag:mi-portal-db. It owns no tag. Its one grant lives in
+-- fragments/grants.dhall.
+--
 -- tag:app-edge: a small public edge host (Linear TIN-7649). It follows the
 -- tag:sip-relay shape. Owned by autogroup:admin and group:dollhouse-admins
 -- only, so no tagged device can mint it. It owns no tag. Its grants live in
@@ -263,6 +271,10 @@ let tagOwners
         , mapValue = [ C.autogroup.admin, C.group.dollhouse_admins ]
         }
       , { mapKey = C.tag.mi_portal_db
+        , mapValue =
+          [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
+        }
+      , { mapKey = C.tag.gftb_db
         , mapValue =
           [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
         }
