@@ -12,6 +12,17 @@
 -- new, so no existing device gains Funnel; tag:tsidp (held by several
 -- existing devices) does not get it. No other tag gets funnel beyond
 -- tag:dollhouse (tests/test_policy_contract.py).
+--
+-- 192.168 route approval (Linear TIN-5125, Jess 3b0a2687 row 3). Each key
+-- is one /24 that a subnet router advertises and Tailscale had approved on
+-- 2026-12-09: crs310 holds 10, 30, 40, 50 and 70, and honey holds 30, 40
+-- and 70. Only tag:subnet-router approves them. honey and crs310 carry that
+-- tag. sting and bumble do not, so neither can get a 192.168 route
+-- auto-approved. On 2026-12-07 sting's 192.168.70.12/32 was auto-approved
+-- through the old 192.168.0.0/16 key, and etcd lost its leader (ef553466).
+-- A key also approves any smaller prefix inside it, per the Tailscale
+-- policy file reference. A router could still get a /32 inside these /24s
+-- approved. tests/test_route_auto_approvers.py pins this list.
 let T = ./types/ACL.dhall
 
 let C = ./constants.dhall
@@ -59,16 +70,6 @@ let allNodeAttrs
       , { target = [ C.tag.anon_gateway ], attr = [ "mullvad" ] }
       ]
 
--- 192.168 route approval (Linear TIN-5125, Jess 3b0a2687 row 3). Each key
--- is one /24 that a subnet router advertises and Tailscale had approved on
--- 2026-12-09: crs310 holds 10, 30, 40, 50 and 70, and honey holds 30, 40
--- and 70. Only tag:subnet-router approves them. honey and crs310 carry that
--- tag. sting and bumble do not, so neither can get a 192.168 route
--- auto-approved. On 2026-12-07 sting's 192.168.70.12/32 was auto-approved
--- through the old 192.168.0.0/16 key, and etcd lost its leader (ef553466).
--- A key also approves any smaller prefix inside it, per the Tailscale
--- policy file reference. A router could still get a /32 inside these /24s
--- approved. tests/test_policy_contract.py pins this list.
 let lanRoute =
       \(prefix : Text) ->
         { mapKey = prefix, mapValue = [ C.tag.subnet_router ] }
