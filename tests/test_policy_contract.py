@@ -2682,10 +2682,16 @@ class PolicyContractTest(unittest.TestCase):
             for rule in self.policy[surface]:
                 self.assertFalse(any(self._names_etcd_voter(e) for e in rule["src"] + rule["dst"]), rule)
 
-    def test_sting_route_to_its_own_lan_address_is_auto_approved(self) -> None:
-        # Sting advertises 192.168.70.12/32 so the voter reaches it without
-        # honey's subnet route. Sting carries tag:dollhouse.
-        self.assertIn("tag:dollhouse", self.policy["autoApprovers"]["routes"]["192.168.0.0/16"])
+    def test_sting_route_to_its_own_lan_address_is_not_auto_approved(self) -> None:
+        # Sting's 192.168.70.12/32 broke etcd on 2026-12-07 (TIN-5125
+        # ef553466). Sting carries tag:dollhouse and tag:k8s, so neither may
+        # approve a 192.168 route. tests/test_route_auto_approvers.py pins
+        # the full list.
+        for key, approvers in self.policy["autoApprovers"]["routes"].items():
+            if key.startswith("192.168."):
+                self.assertNotIn("tag:dollhouse", approvers, key)
+                self.assertNotIn("tag:k8s", approvers, key)
+        self.assertNotIn("192.168.0.0/16", self.policy["autoApprovers"]["routes"])
 
     # tag:murmur-api, one Kubernetes Service the honey Tailscale operator
     # exposes on tcp 8443 (Linear TIN-8187). The operator mints the tag, so it

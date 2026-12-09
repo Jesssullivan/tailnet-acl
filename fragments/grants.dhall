@@ -116,8 +116,10 @@
 -- ca33e186). Three rows:
 --   * the voter reaches each home voter's rack LAN address on the etcd,
 --     supervisor, apiserver, kubelet and VXLAN ports. Those addresses are
---     the etcd peer URLs. Honey's 192.168.70.0/24 route and sting's own
---     192.168.70.12/32 route carry them.
+--     the etcd peer URLs. Honey's 192.168.70.0/24 route carries them. No
+--     voter advertises its own LAN /32: sting's 192.168.70.12/32 broke etcd
+--     on 2026-12-07 (TIN-5125 ef553466), and policy.dhall no longer
+--     auto-approves a 192.168 route for sting.
 --   * the voter reaches the voters' tailnet addresses on 6443 and 9345, the
 --     join path through rke2.tinyland.dev.
 --   * honey, sting and bumble reach the voter on etcd, kubelet and VXLAN.
