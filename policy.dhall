@@ -22,7 +22,16 @@
 -- through the old 192.168.0.0/16 key, and etcd lost its leader (ef553466).
 -- A key also approves any smaller prefix inside it, per the Tailscale
 -- policy file reference. A router could still get a /32 inside these /24s
--- approved. tests/test_route_auto_approvers.py pins this list.
+-- approved. The policy language has no exact-match form, so
+-- scripts/route_audit.py reads every approved route each hour and on each
+-- push, and fails on a host route or any voter-LAN prefix but the /24.
+-- tests/test_route_auto_approvers.py pins this list.
+--
+-- 10.x route approval (TIN-5125, Jess 246534f3 row 7). The old 10.0.0.0/8
+-- key let tag:dollhouse and tag:k8s approve any 10.x prefix, pod and service
+-- ranges included. No device approved by it held a route on
+-- 2026-12-09T19:53Z. The only approved 10.x routes are honey-cluster's
+-- 10.244.0.0/16 and 10.245.0.0/16, through their own keys.
 let T = ./types/ACL.dhall
 
 let C = ./constants.dhall
@@ -77,8 +86,7 @@ let lanRoute =
 let autoApprovers
     : T.AutoApprovers
     = { routes =
-        [ { mapKey = "10.0.0.0/8", mapValue = [ C.tag.dollhouse, C.tag.k8s ] }
-        , lanRoute "192.168.10.0/24"
+        [ lanRoute "192.168.10.0/24"
         , lanRoute "192.168.30.0/24"
         , lanRoute "192.168.40.0/24"
         , lanRoute "192.168.50.0/24"
