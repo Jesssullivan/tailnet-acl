@@ -50,6 +50,11 @@ def trusted_context(role, environment=None, event=None, root=ROOT):
                     or pr["base"]["ref"] != "main"):
                 raise ValueError()
             baseline, candidate = pr["base"]["sha"], pr["head"]["sha"]
+        elif role == "auditor":
+            # A scheduled run has no source pair. It audits routes at the trusted main commit.
+            if not isinstance(event["schedule"], str) or env.get("GITHUB_SHA") != workflow_sha:
+                raise ValueError()
+            baseline = candidate = workflow_sha
         else:
             if event.get("deleted") is not False or event["ref"] != "refs/heads/main":
                 raise ValueError()
