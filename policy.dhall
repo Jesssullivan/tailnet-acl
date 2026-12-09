@@ -59,13 +59,29 @@ let allNodeAttrs
       , { target = [ C.tag.anon_gateway ], attr = [ "mullvad" ] }
       ]
 
+-- 192.168 route approval (Linear TIN-5125, Jess 3b0a2687 row 3). Each key
+-- is one /24 that a subnet router advertises and Tailscale had approved on
+-- 2026-12-09: crs310 holds 10, 30, 40, 50 and 70, and honey holds 30, 40
+-- and 70. Only tag:subnet-router approves them. honey and crs310 carry that
+-- tag. sting and bumble do not, so neither can get a 192.168 route
+-- auto-approved. On 2026-12-07 sting's 192.168.70.12/32 was auto-approved
+-- through the old 192.168.0.0/16 key, and etcd lost its leader (ef553466).
+-- A key also approves any smaller prefix inside it, per the Tailscale
+-- policy file reference. A router could still get a /32 inside these /24s
+-- approved. tests/test_policy_contract.py pins this list.
+let lanRoute =
+      \(prefix : Text) ->
+        { mapKey = prefix, mapValue = [ C.tag.subnet_router ] }
+
 let autoApprovers
     : T.AutoApprovers
     = { routes =
         [ { mapKey = "10.0.0.0/8", mapValue = [ C.tag.dollhouse, C.tag.k8s ] }
-        , { mapKey = "192.168.0.0/16"
-          , mapValue = [ C.tag.subnet_router, C.tag.dollhouse ]
-          }
+        , lanRoute "192.168.10.0/24"
+        , lanRoute "192.168.30.0/24"
+        , lanRoute "192.168.40.0/24"
+        , lanRoute "192.168.50.0/24"
+        , lanRoute "192.168.70.0/24"
         , { mapKey = "10.244.0.0/16", mapValue = [ C.tag.k8s_operator ] }
         , { mapKey = "10.245.0.0/16", mapValue = [ C.tag.k8s_operator ] }
         ]
