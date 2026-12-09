@@ -2097,9 +2097,20 @@
 			"10.245.0.0/16": [
 				"tag:k8s-operator"
 			],
-			"192.168.0.0/16": [
-				"tag:subnet-router",
-				"tag:dollhouse"
+			"192.168.10.0/24": [
+				"tag:subnet-router"
+			],
+			"192.168.30.0/24": [
+				"tag:subnet-router"
+			],
+			"192.168.40.0/24": [
+				"tag:subnet-router"
+			],
+			"192.168.50.0/24": [
+				"tag:subnet-router"
+			],
+			"192.168.70.0/24": [
+				"tag:subnet-router"
 			]
 		},
 		"services": {
