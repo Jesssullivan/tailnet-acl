@@ -2087,10 +2087,6 @@
 			"tag:exit-node"
 		],
 		"routes": {
-			"10.0.0.0/8": [
-				"tag:dollhouse",
-				"tag:k8s"
-			],
 			"10.244.0.0/16": [
 				"tag:k8s-operator"
 			],
