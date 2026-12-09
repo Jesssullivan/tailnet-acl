@@ -32,6 +32,10 @@ diff:
 push baseline_sha256 candidate_sha256:
     @python3 {{repo_root}}/scripts/push.py --confirm --expected-live-sha256 "$1" --expected-policy-sha256 "$2"
 
+# Read-only audit of approved subnet routes. Pipe {"client_id","client_secret"} JSON on stdin.
+route-audit:
+    @python3 {{repo_root}}/scripts/route_audit.py --oauth-stdin
+
 # Format all Dhall files
 fmt:
     @find {{repo_root}} -name '*.dhall' -exec dhall format --output {} {} \;

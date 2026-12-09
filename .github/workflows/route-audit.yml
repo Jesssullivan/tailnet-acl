@@ -1,0 +1,48 @@
+name: Route audit
+
+# Read-only hourly check of approved subnet routes (Linear TIN-5125).
+# It fails when an approved route is a host route, sits inside the voter LAN
+# 192.168.70.0/24 other than that /24 on a listed router, or is not listed in
+# config/approved-routes.json. A failed scheduled run notifies the owner.
+# The job runs only once the auditor identity variables exist
+# (docs/ci-credentials.md, "Route auditor").
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+
+concurrency:
+  group: route-audit
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit approved routes
+    if: >-
+      github.repository_id == '1165961732' &&
+      github.repository_owner_id == '37297218' &&
+      vars.TS_POLICY_AUDITOR_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TS_FEDERATED_CLIENT_ID: ${{ vars.TS_POLICY_AUDITOR_CLIENT_ID }}
+      TS_FEDERATED_AUDIENCE: ${{ vars.TS_POLICY_AUDITOR_AUDIENCE }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify trusted context before requesting a token
+        run: python3 scripts/policy_ci.py auditor --check-context
+
+      - name: Audit approved routes with the read-only auditor identity
+        run: python3 scripts/policy_ci.py auditor

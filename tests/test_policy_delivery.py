@@ -331,7 +331,7 @@ class SourceAndWorkflowTest(unittest.TestCase):
             policy_ci, "_run"
         ), mock.patch.object(policy_ci, "compile_revision", side_effect=[{"acls": []}, {"acls": [1]}]), mock.patch.object(
             policy_ci, "resolve_oidc", return_value="reader-or-writer-in-memory"
-        ), mock.patch.object(policy_ci, "promote") as promote:
+        ), mock.patch.object(policy_ci, "promote") as promote, mock.patch.object(policy_ci, "audit_routes"):
             policy_ci.run("writer")
         promote.assert_called_once_with("reader-or-writer-in-memory", {"acls": [1]}, policy_source.canonical_digest({"acls": []}), policy_source.canonical_digest({"acls": [1]}))
 

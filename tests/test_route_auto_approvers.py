@@ -37,6 +37,14 @@ EXPECTED_LAN_KEYS = {
 # tag:dollhouse and tag:k8s; bumble holds tag:dollhouse.
 VOTER_ONLY_TAGS = ("tag:dollhouse", "tag:k8s")
 
+# The only 10.x keys (TIN-5125, Jess 246534f3 row 7). honey-cluster holds
+# both routes, read 2026-12-09T19:53:26Z. The old 10.0.0.0/8 key is gone.
+TEN = ipaddress.ip_network("10.0.0.0/8")
+EXPECTED_TEN_KEYS = {
+    "10.244.0.0/16": ["tag:k8s-operator"],
+    "10.245.0.0/16": ["tag:k8s-operator"],
+}
+
 
 class RouteAutoApproverTest(unittest.TestCase):
     @classmethod
@@ -83,6 +91,20 @@ class RouteAutoApproverTest(unittest.TestCase):
                 net = ipaddress.ip_network(key)
                 if net.version == 4 and ip in net:
                     self.assertEqual(key, "192.168.70.0/24", (address, key))
+
+    def test_ten_keys_are_exactly_the_cluster_ranges(self) -> None:
+        ten = {key: approvers for key, approvers in self.routes.items()
+               if ipaddress.ip_network(key).version == 4 and ipaddress.ip_network(key).overlaps(TEN)}
+        self.assertEqual(ten, EXPECTED_TEN_KEYS)
+
+    def test_voter_tags_approve_no_route_at_all(self) -> None:
+        for key, approvers in self.routes.items():
+            for tag in VOTER_ONLY_TAGS:
+                self.assertNotIn(tag, approvers, key)
+
+    def test_no_route_key_is_wider_than_a_slash_16(self) -> None:
+        for key in self.routes:
+            self.assertGreaterEqual(ipaddress.ip_network(key).prefixlen, 16, key)
 
 
 if __name__ == "__main__":

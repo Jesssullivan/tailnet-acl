@@ -156,7 +156,7 @@ class WorkflowScopeTest(unittest.TestCase):
         self.assertIn("nix develop --command just test", text)
 
     def test_trusted_workflows_pin_main_code_and_separate_variables(self):
-        for name, role in (("policy-validate.yml", "READER"), ("cd.yml", "WRITER")):
+        for name, role in (("policy-validate.yml", "READER"), ("cd.yml", "WRITER"), ("route-audit.yml", "AUDITOR")):
             with self.subTest(name=name):
                 text = (REPO_ROOT / ".github/workflows" / name).read_text()
                 self.assertIn("environment: production", text)

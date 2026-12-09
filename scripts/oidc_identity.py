@@ -12,7 +12,7 @@ from policy_api import API_BASE, elapsed_deadline, parse_object, request_bytes
 from policy_source import PolicyError, ROOT, require_digest, strict_json_loads
 
 MANIFEST = ROOT / "config/oidc-identities.json"
-ROLES = ("reader", "writer")
+ROLES = ("reader", "writer", "auditor")
 
 
 def load_manifest(path=MANIFEST):

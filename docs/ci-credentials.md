@@ -9,6 +9,7 @@ set an Actions variable, delete or rotate a credential, or apply an ACL.
 | --- | --- | --- | --- |
 | Reader | `policy-validate.yml`, `pull_request_target` targeting main | `policy_file:read`, `devices:posture_attributes:read`, `devices:core:read` | `TS_POLICY_READER_CLIENT_ID`, `TS_POLICY_READER_AUDIENCE` |
 | Writer | `cd.yml`, push to main | `policy_file`, `devices:posture_attributes`, `devices:core:read` | `TS_POLICY_WRITER_CLIENT_ID`, `TS_POLICY_WRITER_AUDIENCE` |
+| Auditor | `route-audit.yml`, schedule on main | `devices:core:read` | `TS_POLICY_AUDITOR_CLIENT_ID`, `TS_POLICY_AUDITOR_AUDIENCE` |
 
 Client IDs and audiences are nonsecret variables. No Tailscale credential is
 mapped from `secrets` into either workflow. The CI driver uses OIDC exclusively;
@@ -30,6 +31,23 @@ These scope dependencies and read-only validation authority follow the
 [official scope reference](https://tailscale.com/docs/reference/trust-credentials).
 The [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)
 defines the repository, event, workflow and environment claims.
+
+## Route auditor
+
+Linear TIN-5125. Tailscale auto-approvers approve a key and every smaller
+prefix inside it. The policy language has no exact-match form. So
+`scripts/route_audit.py` reads every approved route and fails on a host
+route, on a prefix inside 192.168.70.0/24 other than that /24 on a router
+listed in `config/approved-routes.json`, and on any route that file does not
+list. The writer runs it after each push with its own `devices:core:read`
+scope. `route-audit.yml` runs it hourly with the auditor identity. That job
+is skipped until the operator creates the identity with
+`scripts/oidc_identity.py` and sets the two variables. A failed scheduled run
+notifies the repository owner. Run it by hand with `just route-audit` and an
+OAuth pair on stdin. It requests `devices:core:read` only.
+
+When a router gains or drops a route on purpose, update
+`config/approved-routes.json` in the same change.
 
 ## Public PR execution boundary
 
