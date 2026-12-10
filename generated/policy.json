@@ -177,6 +177,11 @@
 			"autogroup:admin",
 			"group:dollhouse-admins"
 		],
+		"tag:mail-standby-mx": [
+			"tag:k8s-operator",
+			"autogroup:admin",
+			"group:dollhouse-admins"
+		],
 		"tag:mcp-proxy": [
 			"tag:k8s-operator",
 			"autogroup:admin",
@@ -1099,6 +1104,17 @@
 			],
 			"dst": [
 				"tag:mx-relay"
+			],
+			"ip": [
+				"tcp:25"
+			]
+		},
+		{
+			"src": [
+				"tag:mx-relay"
+			],
+			"dst": [
+				"tag:mail-standby-mx"
 			],
 			"ip": [
 				"tcp:25"
@@ -4023,6 +4039,19 @@
 				"tinyland-petting-zoo-mini:9100",
 				"tag:gf-reapi-linux-worker:8981",
 				"tag:gf-reapi-rocm-worker:8981"
+			]
+		},
+		{
+			"src": "tag:mx-relay",
+			"proto": "tcp",
+			"accept": [
+				"tag:mail-standby-mx:25"
+			],
+			"deny": [
+				"tag:mail-standby-mx:22",
+				"tag:mail-standby-mx:465",
+				"tag:mail-standby-mx:587",
+				"tag:mail-standby-mx:993"
 			]
 		}
 	],

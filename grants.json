@@ -122,6 +122,10 @@
 	"dst": ["tag:mx-relay"],
 	"ip": ["tcp:25"]
 }, {
+	"src": ["tag:mx-relay"],
+	"dst": ["tag:mail-standby-mx"],
+	"ip": ["tcp:25"]
+}, {
 	"src": ["tag:gcp-cold"],
 	"dst": ["tag:mi-portal-db"],
 	"ip": ["tcp:5432"]

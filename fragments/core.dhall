@@ -63,6 +63,13 @@
 -- group:dollhouse-admins only. It owns no tag. Its grants live in
 -- fragments/grants.dhall.
 --
+-- tag:mail-standby-mx (Linear TIN-2632; Jess, TIN-5125 comments 5a91030a
+-- row 4 and cf9bb418 row 3). It marks the tailnet device of one Kubernetes
+-- Service: the second inbound Postfix, exposed by the Tailscale operator on
+-- tcp 25 so relay-1 can hand it mail while honey is down. The operator mints
+-- it, so it is owned like tag:murmur-api, by tag:k8s-operator plus the
+-- admins. It owns no tag. Its one grant lives in fragments/grants.dhall.
+--
 -- tag:app-edge: a small public edge host (Linear TIN-7649). It follows the
 -- tag:sip-relay shape. Owned by autogroup:admin and group:dollhouse-admins
 -- only, so no tagged device can mint it. It owns no tag. Its grants live in
@@ -282,6 +289,10 @@ let tagOwners
           [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
         }
       , { mapKey = C.tag.gftb_db
+        , mapValue =
+          [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
+        }
+      , { mapKey = C.tag.mail_standby_mx
         , mapValue =
           [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
         }
