@@ -375,6 +375,9 @@ class PolicyContractTest(unittest.TestCase):
         {"src": ["tag:mx-relay"], "dst": ["tinyland-honey"], "ip": ["tcp:993", "tcp:587"]},
         {"src": ["tag:mx-relay"], "dst": ["tag:gcp-cold"], "ip": ["tcp:993", "tcp:587"]},
         {"src": ["tag:gcp-cold"], "dst": ["tag:mx-relay"], "ip": ["tcp:25"]},
+        # Linear TIN-2632 (Jess, TIN-5125 5a91030a row 4): relay-1 falls back
+        # to the second inbound Postfix on tcp 25 when honey does not answer.
+        {"src": ["tag:mx-relay"], "dst": ["tag:mail-standby-mx"], "ip": ["tcp:25"]},
         {"src": ["tag:mx-relay"], "dst": ["tinyland-loki-push"], "ip": ["tcp:443"]},
     ]
     EXPORTER_EGRESS_GRANT = {
@@ -515,6 +518,7 @@ class PolicyContractTest(unittest.TestCase):
                 ("tinyland-honey", "tcp:587"),
                 ("tag:gcp-cold", "tcp:993"),
                 ("tag:gcp-cold", "tcp:587"),
+                ("tag:mail-standby-mx", "tcp:25"),
                 ("tinyland-loki-push", "tcp:443"),
             },
         )
@@ -892,7 +896,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:ci-agent", "tag:kvm-proxy",
                 "tag:tag-authority", "tag:gftb-idp", "tag:tofu-state", "tag:infra-idp",
                 "tag:interim-build", "tag:honey-relay", "tag:mx-relay", "tag:sip-relay", "tag:gcp-cold",
-                "tag:mi-portal-db", "tag:gftb-db", "tag:etcd-voter",
+                "tag:mi-portal-db", "tag:gftb-db", "tag:etcd-voter", "tag:mail-standby-mx",
                 "tag:app-edge", "tag:murmur-api", "tag:murmur-prober", "tag:murmur-console",
                 "tag:murmur-receiver",
                 "tag:penguincam-dev", "tag:penguincam-prod",
@@ -1695,6 +1699,7 @@ class PolicyContractTest(unittest.TestCase):
                 *self.NODE_EDGE_POLICY_TESTS,
                 *self.CADE_MEMORY_WRITER_POLICY_TESTS,
                 self.GF_POOL_CELL_EGRESS_POLICY_TEST,
+                self.MAIL_STANDBY_MX_POLICY_TEST,
             ],
         )
         # Every field is set, so the post-write read-back cannot drop an
@@ -2692,6 +2697,70 @@ class PolicyContractTest(unittest.TestCase):
                 self.assertNotIn("tag:dollhouse", approvers, key)
                 self.assertNotIn("tag:k8s", approvers, key)
         self.assertNotIn("192.168.0.0/16", self.policy["autoApprovers"]["routes"])
+
+    # tag:mail-standby-mx, the second inbound Postfix the Tailscale operator
+    # exposes on tcp 25 (Linear TIN-2632; Jess, TIN-5125 5a91030a row 4 and
+    # cf9bb418 row 3). One grant in, from relay-1, nothing out.
+    MAIL_STANDBY_MX = "tag:mail-standby-mx"
+    MAIL_STANDBY_MX_GRANTS = [
+        {"src": ["tag:mx-relay"], "dst": ["tag:mail-standby-mx"], "ip": ["tcp:25"]},
+    ]
+
+    MAIL_STANDBY_MX_POLICY_TEST = {
+        "src": "tag:mx-relay",
+        "proto": "tcp",
+        "accept": ["tag:mail-standby-mx:25"],
+        "deny": [
+            "tag:mail-standby-mx:22", "tag:mail-standby-mx:465",
+            "tag:mail-standby-mx:587", "tag:mail-standby-mx:993",
+        ],
+    }
+
+    def _names_mail_standby_mx(self, endpoint: str) -> bool:
+        return endpoint == self.MAIL_STANDBY_MX or endpoint.startswith(f"{self.MAIL_STANDBY_MX}:")
+
+    def test_mail_standby_mx_is_owned_like_operator_tags_and_owns_no_tag(self) -> None:
+        owners = self.policy["tagOwners"]
+        self.assertEqual(
+            owners[self.MAIL_STANDBY_MX],
+            ["tag:k8s-operator", "autogroup:admin", "group:dollhouse-admins"],
+        )
+        self.assertFalse([tag for tag, who in owners.items() if self.MAIL_STANDBY_MX in who])
+        self.assertNotIn(self.MAIL_STANDBY_MX, self.policy["hosts"])
+
+    def test_mail_standby_mx_inbound_is_exactly_relay_on_25(self) -> None:
+        self.assertEqual(
+            [row for row in self.policy["grants"] if any(self._names_mail_standby_mx(d) for d in row["dst"])],
+            self.MAIL_STANDBY_MX_GRANTS,
+        )
+        for row in self.policy["acls"]:
+            self.assertFalse(any(self._names_mail_standby_mx(d) for d in row["dst"]), row)
+        for rule in self.policy["ssh"]:
+            self.assertFalse(any(self._names_mail_standby_mx(d) for d in rule["dst"]), rule)
+
+    def test_mail_standby_mx_is_never_a_source(self) -> None:
+        for surface in ("acls", "grants", "ssh"):
+            for rule in self.policy[surface]:
+                self.assertFalse(any(self._names_mail_standby_mx(s) for s in rule["src"]), rule)
+
+    def test_mail_standby_mx_has_no_route_or_service_approver(self) -> None:
+        approvers = self.policy["autoApprovers"]
+        for tags in approvers["routes"].values():
+            self.assertNotIn(self.MAIL_STANDBY_MX, tags)
+        self.assertNotIn(self.MAIL_STANDBY_MX, approvers["exitNode"])
+        for tags in approvers.get("services", {}).values():
+            self.assertNotIn(self.MAIL_STANDBY_MX, tags)
+
+    def test_mail_standby_mx_policy_test_accepts_only_25(self) -> None:
+        entry = next(
+            t for t in self.policy["tests"]
+            if t["src"] == "tag:mx-relay" and t["accept"] == ["tag:mail-standby-mx:25"]
+        )
+        self.assertEqual(
+            sorted(entry["deny"]),
+            sorted(["tag:mail-standby-mx:22", "tag:mail-standby-mx:465",
+                    "tag:mail-standby-mx:587", "tag:mail-standby-mx:993"]),
+        )
 
     # tag:murmur-api, one Kubernetes Service the honey Tailscale operator
     # exposes on tcp 8443 (Linear TIN-8187). The operator mints the tag, so it

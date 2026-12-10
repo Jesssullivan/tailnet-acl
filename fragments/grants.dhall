@@ -112,6 +112,15 @@
 -- tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover or host
 -- alias. Pinned by tests/test_policy_contract.py.
 --
+-- tag:mail-standby-mx, the second inbound Postfix in the honey cluster
+-- (Linear TIN-2632, TIN-5125 5a91030a row 4 and cf9bb418 row 3). One row:
+-- relay-1, tag:mx-relay, reaches it on tcp 25, its fallback when honey does
+-- not answer. No other source reaches it. Nothing names the tag as a
+-- source, so the device has no outbound tailnet reach. The tag has no SSH
+-- rule, nodeAttr, autoApprover or host alias, and this change touches no
+-- route approver. Pinned by tests/test_policy_contract.py and by policy
+-- tests in fragments/tests.dhall.
+--
 -- tag:etcd-voter, the GCE etcd-only RKE2 server (Linear TIN-5125, Jess
 -- ca33e186). Three rows:
 --   * the voter reaches each home voter's rack LAN address on the etcd,
@@ -429,6 +438,7 @@ let grants
       , G.net [ C.tag.mx_relay ] [ C.tag.gcp_cold ] [ "tcp:993", "tcp:587" ]
       , G.net [ "tinyland-honey" ] [ C.tag.gcp_cold ] [ "tcp:10025" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mx_relay ] [ "tcp:25" ]
+      , G.net [ C.tag.mx_relay ] [ C.tag.mail_standby_mx ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
       , G.net

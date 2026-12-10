@@ -104,6 +104,9 @@
 -- Tailscale SSH right as a source, and that no admin source gets Tailscale
 -- SSH to it.
 --
+-- tag:mail-standby-mx (Linear TIN-2632), the second inbound Postfix. relay-1
+-- reaches it on tcp 25 and on no other mail port.
+--
 -- tag:murmur-api (Linear TIN-8187), one operator-exposed Service. Sting
 -- reaches it on 8443 and 443 and not on 22 or 80. Neo and the two user
 -- identities do not reach it on 8443, 22 or 443, so a laptop has no path.
@@ -299,6 +302,13 @@ let murmurReceiverAdminDeny =
 
 let murmurReceiverSeatDeny =
       [ "${C.tag.murmur_receiver}:22", "${C.tag.murmur_receiver}:8443" ]
+
+let mailStandbyMxDeny =
+      [ "${C.tag.mail_standby_mx}:22"
+      , "${C.tag.mail_standby_mx}:465"
+      , "${C.tag.mail_standby_mx}:587"
+      , "${C.tag.mail_standby_mx}:993"
+      ]
 
 let sshUsers = [ "root", "jess", "jsullivan2", "admin" ]
 
@@ -1306,6 +1316,11 @@ let tests
           , "${C.tag.gf_reapi_linux_worker}:8981"
           , "${C.tag.gf_reapi_rocm_worker}:8981"
           ]
+        }
+      , { src = C.tag.mx_relay
+        , proto = "tcp"
+        , accept = [ "${C.tag.mail_standby_mx}:25" ]
+        , deny = mailStandbyMxDeny
         }
       ]
 
