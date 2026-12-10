@@ -231,6 +231,20 @@
 	"dst": ["svc:o11y-grafana"],
 	"ip": ["tcp:3000"]
 }, {
+	"src": [
+		"group:dollhouse-admins", "group:dollhouse-users", "tag:dev",
+		"tag:dollhouse", "tag:k8s", "tag:k8s-operator"
+	],
+	"dst": ["svc:tubebrain-preview"],
+	"ip": ["tcp:443"]
+}, {
+	"src": [
+		"group:dollhouse-admins", "group:dollhouse-users", "tag:dev",
+		"tag:dollhouse", "tag:k8s", "tag:k8s-operator"
+	],
+	"dst": ["tag:pg-apps"],
+	"ip": ["tcp:443"]
+}, {
 	"src": ["group:gftb-qa"],
 	"dst": ["tag:gftb-probe"],
 	"ip":  ["tcp:443"],

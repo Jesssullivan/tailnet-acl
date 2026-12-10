@@ -909,6 +909,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:annotate", "tag:annotate-edge", "tag:annotate-upstream",
                 "tag:icebox-dev", "tag:icebox-prod", "tag:icebox-prober",
                 "tag:icebox-console", "tag:icebox-member",
+                "tag:pg-apps",
             },
         )
         for row in self.policy["nodeAttrs"]:
@@ -1212,15 +1213,90 @@ class PolicyContractTest(unittest.TestCase):
     def test_o11y_services_auto_approved_for_mcp_proxy_only(self) -> None:
         approvers = self.policy["autoApprovers"]
         self.assertEqual(
-            approvers["services"],
+            {
+                service: owners
+                for service, owners in approvers["services"].items()
+                if service.startswith("svc:o11y-")
+            },
             {service: ["tag:mcp-proxy"] for service in self.O11Y_SERVICES},
         )
+        for service, owners in approvers["services"].items():
+            if service not in self.O11Y_SERVICES:
+                self.assertNotIn("tag:mcp-proxy", owners, service)
         self.assertEqual(
             set(approvers),
             {"routes", "exitNode", "services"},
         )
         self.assertNotIn("tag:mcp-proxy", approvers["exitNode"])
         self.assertFalse(any("tag:mcp-proxy" in tags for tags in approvers["routes"].values()))
+
+    # TIN-5125 R-HA-20261210B (cf9bb418) row 8: ProxyGroup `apps` in blahaj
+    # (deploy/tailscale/proxygroup-apps.yaml). Its devices carry tag:pg-apps,
+    # which only the operator may mint. tag:pg-apps may advertise only the
+    # Services named here, starting with the svc:tubebrain-preview pilot.
+    # Each svc grant has a device twin to tag:pg-apps on the same port with
+    # the same sources (the TIN-4686 neo probe, see the o11y twins above).
+    PG_APPS_SERVICES = ("svc:tubebrain-preview",)
+    PG_APPS_READERS = [
+        "group:dollhouse-admins", "group:dollhouse-users", "tag:dev",
+        "tag:dollhouse", "tag:k8s", "tag:k8s-operator",
+    ]
+    PG_APPS_GRANTS = [
+        {"src": PG_APPS_READERS, "dst": ["svc:tubebrain-preview"], "ip": ["tcp:443"]},
+        {"src": PG_APPS_READERS, "dst": ["tag:pg-apps"], "ip": ["tcp:443"]},
+    ]
+
+    def test_pg_apps_tag_is_minted_by_the_operator_only(self) -> None:
+        self.assertEqual(
+            self.policy["tagOwners"]["tag:pg-apps"],
+            ["tag:k8s-operator", "autogroup:admin", "group:dollhouse-admins"],
+        )
+        for owners in self.policy["tagOwners"].values():
+            self.assertNotIn("tag:pg-apps", owners)
+
+    def test_pg_apps_may_advertise_only_its_named_services(self) -> None:
+        approvers = self.policy["autoApprovers"]
+        self.assertEqual(
+            sorted(
+                service for service, owners in approvers["services"].items()
+                if "tag:pg-apps" in owners
+            ),
+            sorted(self.PG_APPS_SERVICES),
+        )
+        for service in self.PG_APPS_SERVICES:
+            self.assertEqual(approvers["services"][service], ["tag:pg-apps"])
+        # Never a route, exit node or voter-subnet approver.
+        self.assertNotIn("tag:pg-apps", approvers["exitNode"])
+        self.assertFalse(any("tag:pg-apps" in tags for tags in approvers["routes"].values()))
+
+    def test_pg_apps_grants_are_exact_and_twinned(self) -> None:
+        self.assertEqual(
+            [
+                grant for grant in self.policy["grants"]
+                if "tag:pg-apps" in grant["dst"]
+                or any(dst in self.PG_APPS_SERVICES for dst in grant["dst"])
+            ],
+            self.PG_APPS_GRANTS,
+        )
+        self.assertFalse(any("tag:pg-apps" in grant["src"] for grant in self.policy["grants"]))
+        for rule in self.policy["acls"]:
+            self.assertFalse(
+                any(party.startswith("tag:pg-apps") for party in rule["src"] + rule["dst"]),
+                rule,
+            )
+        for rule in self.policy["ssh"]:
+            self.assertNotIn("tag:pg-apps", rule["src"] + rule["dst"])
+        for row in self.policy["nodeAttrs"]:
+            self.assertNotIn("tag:pg-apps", row["target"])
+
+    def test_pg_apps_readers_match_todays_tag_k8s_443_reach(self) -> None:
+        # The pilot keeps who may reach the app: every reader already reaches
+        # a tag:k8s proxy on tcp:443 through an ACL today.
+        reach = set()
+        for rule in self.policy["acls"]:
+            if any(dst in ("tag:k8s:*", "tag:k8s:443") for dst in rule["dst"]):
+                reach.update(rule["src"])
+        self.assertLessEqual(set(self.PG_APPS_READERS), reach)
 
     def test_o11y_services_change_leaves_tag_mcp_proxy_grants_untouched(self) -> None:
         # The tailnet-acl#29 grants, the TIN-4686 device twins and the honey

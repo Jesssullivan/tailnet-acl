@@ -528,6 +528,26 @@ let grants
           ]
           [ C.service.o11y_grafana ]
           [ "tcp:3000" ]
+      , G.net
+          [ C.group.dollhouse_admins
+          , C.group.dollhouse_users
+          , C.tag.dev
+          , C.tag.dollhouse
+          , C.tag.k8s
+          , C.tag.k8s_operator
+          ]
+          [ C.service.tubebrain_preview ]
+          [ "tcp:443" ]
+      , G.net
+          [ C.group.dollhouse_admins
+          , C.group.dollhouse_users
+          , C.tag.dev
+          , C.tag.dollhouse
+          , C.tag.k8s
+          , C.tag.k8s_operator
+          ]
+          [ C.tag.pg_apps ]
+          [ "tcp:443" ]
       , { src = [ C.group.gftb_qa ]
         , dst = [ C.tag.gftb_probe ]
         , ip = Some [ "tcp:443" ]

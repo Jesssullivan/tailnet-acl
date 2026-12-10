@@ -102,6 +102,7 @@ let autoApprovers
         , { mapKey = C.service.o11y_pyroscope, mapValue = [ C.tag.mcp_proxy ] }
         , { mapKey = C.service.o11y_otlp, mapValue = [ C.tag.mcp_proxy ] }
         , { mapKey = C.service.o11y_grafana, mapValue = [ C.tag.mcp_proxy ] }
+        , { mapKey = C.service.tubebrain_preview, mapValue = [ C.tag.pg_apps ] }
         ]
       }
 
