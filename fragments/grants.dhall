@@ -518,6 +518,31 @@ let grants
           ]
           [ C.service.o11y_grafana ]
           [ "tcp:3000" ]
+      -- TIN-5125 R-HA-20261210B (cf9bb418) row 8: ProxyGroup `apps`, pilot
+      -- svc:tubebrain-preview. The sources are the principals that reach the
+      -- standalone tag:k8s proxy on tcp:443 today. A client gets the
+      -- Service host peer only with a device grant to the host tag on the
+      -- same port (TIN-4686 neo probe), so each svc grant has a twin.
+      , G.net
+          [ C.group.dollhouse_admins
+          , C.group.dollhouse_users
+          , C.tag.dev
+          , C.tag.dollhouse
+          , C.tag.k8s
+          , C.tag.k8s_operator
+          ]
+          [ C.service.tubebrain_preview ]
+          [ "tcp:443" ]
+      , G.net
+          [ C.group.dollhouse_admins
+          , C.group.dollhouse_users
+          , C.tag.dev
+          , C.tag.dollhouse
+          , C.tag.k8s
+          , C.tag.k8s_operator
+          ]
+          [ C.tag.pg_apps ]
+          [ "tcp:443" ]
       , { src = [ C.group.gftb_qa ]
         , dst = [ C.tag.gftb_probe ]
         , ip = Some [ "tcp:443" ]

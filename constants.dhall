@@ -32,6 +32,7 @@ let tag =
       , k8s = "tag:k8s"
       , k8s_operator = "tag:k8s-operator"
       , mcp_proxy = "tag:mcp-proxy"
+      , pg_apps = "tag:pg-apps"
       , k8s_egress_nodeexporter = "tag:k8s-egress-nodeexporter"
       , tsidp = "tag:tsidp"
       , gftb_probe = "tag:gftb-probe"
@@ -101,6 +102,7 @@ let service =
       , o11y_pyroscope = "svc:o11y-pyroscope"
       , o11y_otlp = "svc:o11y-otlp"
       , o11y_grafana = "svc:o11y-grafana"
+      , tubebrain_preview = "svc:tubebrain-preview"
       }
 
 let host =

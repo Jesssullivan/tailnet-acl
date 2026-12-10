@@ -217,6 +217,11 @@
 			"tag:penguincam-prod",
 			"autogroup:admin"
 		],
+		"tag:pg-apps": [
+			"tag:k8s-operator",
+			"autogroup:admin",
+			"group:dollhouse-admins"
+		],
 		"tag:printstack": [
 			"tag:k8s-operator",
 			"autogroup:admin",
@@ -1413,6 +1418,38 @@
 		},
 		{
 			"src": [
+				"group:dollhouse-admins",
+				"group:dollhouse-users",
+				"tag:dev",
+				"tag:dollhouse",
+				"tag:k8s",
+				"tag:k8s-operator"
+			],
+			"dst": [
+				"svc:tubebrain-preview"
+			],
+			"ip": [
+				"tcp:443"
+			]
+		},
+		{
+			"src": [
+				"group:dollhouse-admins",
+				"group:dollhouse-users",
+				"tag:dev",
+				"tag:dollhouse",
+				"tag:k8s",
+				"tag:k8s-operator"
+			],
+			"dst": [
+				"tag:pg-apps"
+			],
+			"ip": [
+				"tcp:443"
+			]
+		},
+		{
+			"src": [
 				"group:gftb-qa"
 			],
 			"dst": [
@@ -2127,6 +2164,9 @@
 			],
 			"svc:o11y-tempo": [
 				"tag:mcp-proxy"
+			],
+			"svc:tubebrain-preview": [
+				"tag:pg-apps"
 			]
 		}
 	},
