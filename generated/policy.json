@@ -88,6 +88,9 @@
 			"autogroup:admin",
 			"group:dollhouse-admins"
 		],
+		"tag:founder": [
+			"autogroup:admin"
+		],
 		"tag:gcp-cold": [
 			"autogroup:admin",
 			"group:dollhouse-admins"
