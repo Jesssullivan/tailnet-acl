@@ -56,6 +56,8 @@ let grants = ./fragments/grants.dhall
 
 let cadeMemory = ./fragments/cade-memory.dhall
 
+let founders = ./fragments/founders.dhall
+
 let tests = ./fragments/tests.dhall
 
 let G = ./types/Grant.dhall
@@ -107,13 +109,13 @@ let autoApprovers
       }
 
 in  { groups = core.groups
-    , tagOwners = core.tagOwners
+    , tagOwners = core.tagOwners # founders.tagOwners
     , acls = allACLs
-    , grants = G.render (grants.grants # cadeMemory.grants)
-    , ssh = ssh.ssh
+    , grants = G.render (grants.grants # cadeMemory.grants # founders.grants)
+    , ssh = ssh.ssh # founders.ssh
     , nodeAttrs = allNodeAttrs
     , autoApprovers
     , hosts = aperture.hosts # kubernetes.hosts
-    , tests = tests.tests
+    , tests = tests.tests # founders.tests
     , sshTests = tests.sshTests
     }

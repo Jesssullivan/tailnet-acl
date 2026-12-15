@@ -7,7 +7,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 from policy_source import compile_revision, head_revision
+from test_founders_contract import FOUNDER_POLICY_TESTS
 
 
 class PolicyContractTest(unittest.TestCase):
@@ -910,6 +912,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:icebox-dev", "tag:icebox-prod", "tag:icebox-prober",
                 "tag:icebox-console", "tag:icebox-member",
                 "tag:pg-apps",
+                "tag:founder",
             },
         )
         for row in self.policy["nodeAttrs"]:
@@ -1776,6 +1779,7 @@ class PolicyContractTest(unittest.TestCase):
                 *self.CADE_MEMORY_WRITER_POLICY_TESTS,
                 self.GF_POOL_CELL_EGRESS_POLICY_TEST,
                 self.MAIL_STANDBY_MX_POLICY_TEST,
+                *FOUNDER_POLICY_TESTS,
             ],
         )
         # Every field is set, so the post-write read-back cannot drop an
