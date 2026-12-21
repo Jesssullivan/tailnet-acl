@@ -126,6 +126,14 @@
 	"dst": ["tag:mail-standby-mx"],
 	"ip": ["tcp:25"]
 }, {
+	"src": ["tag:mx-relay"],
+	"dst": ["tinyland-blahaj-dr-mail"],
+	"ip": ["tcp:10024"]
+}, {
+	"src": ["tag:gcp-cold"],
+	"dst": ["tinyland-honey"],
+	"ip": ["tcp:25"]
+}, {
 	"src": ["tag:gcp-cold"],
 	"dst": ["tag:mi-portal-db"],
 	"ip": ["tcp:5432"]

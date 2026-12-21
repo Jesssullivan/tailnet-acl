@@ -1130,6 +1130,28 @@
 		},
 		{
 			"src": [
+				"tag:mx-relay"
+			],
+			"dst": [
+				"tinyland-blahaj-dr-mail"
+			],
+			"ip": [
+				"tcp:10024"
+			]
+		},
+		{
+			"src": [
+				"tag:gcp-cold"
+			],
+			"dst": [
+				"tinyland-honey"
+			],
+			"ip": [
+				"tcp:25"
+			]
+		},
+		{
+			"src": [
 				"tag:gcp-cold"
 			],
 			"dst": [
@@ -2191,6 +2213,7 @@
 	},
 	"hosts": {
 		"ai": "100.108.97.127",
+		"tinyland-blahaj-dr-mail": "100.85.63.111",
 		"tinyland-bumble": "100.88.101.107",
 		"tinyland-grafana-observability": "100.74.127.80",
 		"tinyland-honey": "100.113.89.12",
@@ -4095,6 +4118,42 @@
 				"tag:mail-standby-mx:465",
 				"tag:mail-standby-mx:587",
 				"tag:mail-standby-mx:993"
+			]
+		},
+		{
+			"src": "tag:mx-relay",
+			"proto": "tcp",
+			"accept": [
+				"tinyland-blahaj-dr-mail:10024"
+			],
+			"deny": [
+				"tinyland-blahaj-dr-mail:22",
+				"tinyland-blahaj-dr-mail:25",
+				"tinyland-blahaj-dr-mail:10025",
+				"tag:mi-portal-db:10024",
+				"tag:gftb-db:10024",
+				"tag:mail-standby-mx:10024",
+				"tinyland-honey:10024"
+			]
+		},
+		{
+			"src": "tag:gcp-cold",
+			"proto": "tcp",
+			"accept": [
+				"tinyland-honey:25"
+			],
+			"deny": [
+				"tinyland-honey:22",
+				"tinyland-honey:443",
+				"tinyland-honey:465",
+				"tinyland-honey:587",
+				"tinyland-honey:993",
+				"tinyland-honey:5432",
+				"tinyland-honey:6443",
+				"tinyland-honey:9345",
+				"tinyland-honey:10250",
+				"tinyland-bumble:25",
+				"tinyland-sting:25"
 			]
 		}
 	],

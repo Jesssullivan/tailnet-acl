@@ -380,6 +380,9 @@ class PolicyContractTest(unittest.TestCase):
         # Linear TIN-2632 (Jess, TIN-5125 5a91030a row 4): relay-1 falls back
         # to the second inbound Postfix on tcp 25 when honey does not answer.
         {"src": ["tag:mx-relay"], "dst": ["tag:mail-standby-mx"], "ip": ["tcp:25"]},
+        # Linear TIN-5125 (offsite LMTP trial, TIN-9358): relay-1 reaches the
+        # mail standby's one tailnet address on tcp 10024 only.
+        {"src": ["tag:mx-relay"], "dst": ["tinyland-blahaj-dr-mail"], "ip": ["tcp:10024"]},
         {"src": ["tag:mx-relay"], "dst": ["tinyland-loki-push"], "ip": ["tcp:443"]},
     ]
     EXPORTER_EGRESS_GRANT = {
@@ -521,6 +524,7 @@ class PolicyContractTest(unittest.TestCase):
                 ("tag:gcp-cold", "tcp:993"),
                 ("tag:gcp-cold", "tcp:587"),
                 ("tag:mail-standby-mx", "tcp:25"),
+                ("tinyland-blahaj-dr-mail", "tcp:10024"),
                 ("tinyland-loki-push", "tcp:443"),
             },
         )
@@ -1779,6 +1783,8 @@ class PolicyContractTest(unittest.TestCase):
                 *self.CADE_MEMORY_WRITER_POLICY_TESTS,
                 self.GF_POOL_CELL_EGRESS_POLICY_TEST,
                 self.MAIL_STANDBY_MX_POLICY_TEST,
+                self.OFFSITE_LMTP_POLICY_TEST,
+                self.HONEY_SEEN_POLICY_TEST,
                 *FOUNDER_POLICY_TESTS,
             ],
         )
@@ -2841,6 +2847,87 @@ class PolicyContractTest(unittest.TestCase):
             sorted(["tag:mail-standby-mx:22", "tag:mail-standby-mx:465",
                     "tag:mail-standby-mx:587", "tag:mail-standby-mx:993"]),
         )
+
+    # Failover rows (Linear TIN-5125). relay-1 reaches the mail standby's
+    # tailnet address on tcp 10024, the offsite LMTP trial (TIN-9358). The
+    # blahaj-dr standbys, tag:gcp-cold, reach honey on tcp 25, the lease
+    # agents' honey_seen TCP connect. One port each, no wildcard.
+    MAIL_STANDBY_ALIAS = "tinyland-blahaj-dr-mail"
+    MAIL_STANDBY_ADDR = "100.85.63.111"
+    OFFSITE_LMTP_GRANT = {"src": ["tag:mx-relay"], "dst": ["tinyland-blahaj-dr-mail"], "ip": ["tcp:10024"]}
+    HONEY_SEEN_GRANT = {"src": ["tag:gcp-cold"], "dst": ["tinyland-honey"], "ip": ["tcp:25"]}
+    OFFSITE_LMTP_POLICY_TEST = {
+        "src": "tag:mx-relay",
+        "proto": "tcp",
+        "accept": ["tinyland-blahaj-dr-mail:10024"],
+        "deny": [
+            "tinyland-blahaj-dr-mail:22", "tinyland-blahaj-dr-mail:25",
+            "tinyland-blahaj-dr-mail:10025",
+            "tag:mi-portal-db:10024", "tag:gftb-db:10024",
+            "tag:mail-standby-mx:10024", "tinyland-honey:10024",
+        ],
+    }
+    HONEY_SEEN_POLICY_TEST = {
+        "src": "tag:gcp-cold",
+        "proto": "tcp",
+        "accept": ["tinyland-honey:25"],
+        "deny": [
+            "tinyland-honey:22", "tinyland-honey:443", "tinyland-honey:465",
+            "tinyland-honey:587", "tinyland-honey:993", "tinyland-honey:5432",
+            "tinyland-honey:6443", "tinyland-honey:9345", "tinyland-honey:10250",
+            "tinyland-bumble:25", "tinyland-sting:25",
+        ],
+    }
+
+    def test_offsite_lmtp_is_the_only_row_to_the_mail_standby_address(self) -> None:
+        net = ipaddress.ip_network("100.85.63.111/32")
+        rows = []
+        for row in self.policy["grants"]:
+            for d in row["dst"]:
+                target = self.policy["hosts"].get(d, d)
+                try:
+                    if net.overlaps(ipaddress.ip_network(target, strict=False)):
+                        rows.append(row)
+                        break
+                except ValueError:
+                    continue
+        self.assertEqual(rows, [self.OFFSITE_LMTP_GRANT])
+        self.assertNotIn("app", self.OFFSITE_LMTP_GRANT)
+        hosts = self.policy["hosts"]
+        self.assertEqual(hosts[self.MAIL_STANDBY_ALIAS], self.MAIL_STANDBY_ADDR)
+        self.assertEqual([n for n, a in hosts.items() if a == self.MAIL_STANDBY_ADDR], [self.MAIL_STANDBY_ALIAS])
+        for row in self.policy["acls"]:
+            self.assertFalse(
+                any(d.rpartition(":")[0] in (self.MAIL_STANDBY_ALIAS, self.MAIL_STANDBY_ADDR) for d in row["dst"]), row
+            )
+        for rule in self.policy["ssh"]:
+            self.assertNotIn(self.MAIL_STANDBY_ALIAS, rule["src"] + rule["dst"], rule)
+
+    def test_gcp_cold_reaches_honey_on_25_only(self) -> None:
+        honey = {"tinyland-honey", "100.113.89.12", "100.113.89.12/32"}
+        rows = [
+            row for row in self.policy["grants"]
+            if "tag:gcp-cold" in row["src"] and honey & set(row["dst"])
+        ]
+        self.assertEqual(rows, [self.HONEY_SEEN_GRANT])
+        self.assertEqual(self.policy["grants"].count(self.HONEY_SEEN_GRANT), 1)
+        for row in self.policy["acls"]:
+            self.assertNotIn("tag:gcp-cold", row["src"], row)
+
+    def test_gcp_cold_outbound_is_exact(self) -> None:
+        self.assertEqual(
+            [row for row in self.policy["grants"] if "tag:gcp-cold" in row["src"]],
+            [
+                {"src": ["tag:gcp-cold"], "dst": ["tag:mx-relay"], "ip": ["tcp:25"]},
+                self.HONEY_SEEN_GRANT,
+                {"src": ["tag:gcp-cold"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
+                {"src": ["tag:gcp-cold"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
+            ],
+        )
+
+    def test_failover_policy_tests_are_present(self) -> None:
+        self.assertIn(self.OFFSITE_LMTP_POLICY_TEST, self.policy["tests"])
+        self.assertIn(self.HONEY_SEEN_POLICY_TEST, self.policy["tests"])
 
     # tag:murmur-api, one Kubernetes Service the honey Tailscale operator
     # exposes on tcp 8443 (Linear TIN-8187). The operator mints the tag, so it

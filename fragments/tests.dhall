@@ -107,6 +107,14 @@
 -- tag:mail-standby-mx (Linear TIN-2632), the second inbound Postfix. relay-1
 -- reaches it on tcp 25 and on no other mail port.
 --
+-- Failover rows (Linear TIN-5125). relay-1 reaches the mail standby,
+-- tinyland-blahaj-dr-mail, on 10024 and not on 22, 25 or 10025. It does not reach 10024
+-- on honey or on the database or second-MX tags. No tag:gcp-cold:10024
+-- denial is written: the mail standby carries that tag, so a tag test would
+-- resolve to it and accept. tag:gcp-cold reaches honey on 25 and not on 22,
+-- 443, 465, 587, 993, 5432, 6443, 9345 or 10250, and not bumble or sting on
+-- 25.
+--
 -- tag:murmur-api (Linear TIN-8187), one operator-exposed Service. Sting
 -- reaches it on 8443 and 443 and not on 22 or 80. Neo and the two user
 -- identities do not reach it on 8443, 22 or 443, so a laptop has no path.
@@ -1321,6 +1329,36 @@ let tests
         , proto = "tcp"
         , accept = [ "${C.tag.mail_standby_mx}:25" ]
         , deny = mailStandbyMxDeny
+        }
+      , { src = C.tag.mx_relay
+        , proto = "tcp"
+        , accept = [ "tinyland-blahaj-dr-mail:10024" ]
+        , deny =
+          [ "tinyland-blahaj-dr-mail:22"
+          , "tinyland-blahaj-dr-mail:25"
+          , "tinyland-blahaj-dr-mail:10025"
+          , "${C.tag.mi_portal_db}:10024"
+          , "${C.tag.gftb_db}:10024"
+          , "${C.tag.mail_standby_mx}:10024"
+          , "tinyland-honey:10024"
+          ]
+        }
+      , { src = C.tag.gcp_cold
+        , proto = "tcp"
+        , accept = [ "tinyland-honey:25" ]
+        , deny =
+          [ "tinyland-honey:22"
+          , "tinyland-honey:443"
+          , "tinyland-honey:465"
+          , "tinyland-honey:587"
+          , "tinyland-honey:993"
+          , "tinyland-honey:5432"
+          , "tinyland-honey:6443"
+          , "tinyland-honey:9345"
+          , "tinyland-honey:10250"
+          , "tinyland-bumble:25"
+          , "tinyland-sting:25"
+          ]
         }
       ]
 

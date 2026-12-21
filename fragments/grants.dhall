@@ -98,6 +98,24 @@
 -- The tag has no SSH rule, nodeAttr, autoApprover or host alias. Pinned by
 -- tests/test_policy_contract.py and by policy tests in fragments/tests.dhall.
 --
+-- Two failover rows (Linear TIN-5125), after the tag:mail-standby-mx row:
+--   * relay-1, tag:mx-relay, reaches the mail standby's tailnet address
+--     100.85.63.111 on tcp 10024 only: the offsite LMTP trial for one
+--     mailbox (Linear TIN-9358; blahaj
+--     deploy/blahaj-dr/mail-offsite-lmtp/component/relay.yaml, and the
+--     runbook mail-access-wan-failover.md, section 7). The row names that
+--     one address by the host alias tinyland-blahaj-dr-mail, not
+--     tag:gcp-cold, so the database standbys that share the tag gain
+--     nothing. The address is the one the socat sidecar binds and the relay's
+--     transport row dials. If the standby's node key is reissued its address
+--     changes and this row stops matching.
+--   * tag:gcp-cold reaches honey on tcp 25 only: the standby lease agents'
+--     honey_seen probe, a TCP connect with no SMTP (blahaj
+--     deploy/blahaj-dr/gftb-db-standby.yaml and mi-portal-standby.yaml,
+--     --honey-seen 100.113.89.12:25). The mail standby carries the same tag,
+--     so it also reaches honey:25. No narrower source exists: every
+--     blahaj-dr standby joins under the one tag.
+--
 -- tag:mi-portal-db, the mi-portal Postgres on honey (Linear TIN-3057,
 -- ruling R-DR-20261205B). One row: the blahaj-dr standby, tag:gcp-cold,
 -- reaches it on tcp 5432 for streaming replication. No other source
@@ -439,6 +457,8 @@ let grants
       , G.net [ "tinyland-honey" ] [ C.tag.gcp_cold ] [ "tcp:10025" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mx_relay ] [ "tcp:25" ]
       , G.net [ C.tag.mx_relay ] [ C.tag.mail_standby_mx ] [ "tcp:25" ]
+      , G.net [ C.tag.mx_relay ] [ "tinyland-blahaj-dr-mail" ] [ "tcp:10024" ]
+      , G.net [ C.tag.gcp_cold ] [ "tinyland-honey" ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
       , G.net
