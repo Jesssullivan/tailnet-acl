@@ -97,6 +97,7 @@ let hosts
         }
       , { mapKey = "tinyland-mcp-wikipedia", mapValue = C.host.mcp_wikipedia }
       , { mapKey = "tinyland-mbp-13", mapValue = C.host.mbp_13 }
+      , { mapKey = "tinyland-blahaj-dr-mail", mapValue = C.host.blahaj_dr_mail }
       ]
 
 in  { aclsEarly, aclsLate, hosts }

@@ -39,13 +39,15 @@ FOUNDER_OPERATOR_SSH: list = []
 
 # sha256 of the canonical compiled policy with every founder row removed.
 # Computed from main at e43b2adeab01a7c61c21227176fb17c29eeb0d93, where no
-# founder row exists, with:
+# founder row exists, and recomputed for the two TIN-5125 failover rows
+# (relay-1 to tinyland-blahaj-dr-mail on 10024, tag:gcp-cold to honey on 25),
+# with:
 #   python3 -c 'import sys; sys.path.insert(0, "scripts");
 #     from policy_source import canonical_digest, compile_revision;
 #     print(canonical_digest(compile_revision("<revision>")))'
 # A pull request that changes an operator row updates this value in the
 # same diff, so the change is in view.
-OPERATOR_BASELINE_SHA256 = "3d969daa30ce24a4ad8639a94fbc8d69633672ef0ffbfd567a238739bf9f6d1b"
+OPERATOR_BASELINE_SHA256 = "2747863a1bffea1acfc78d624d056c1b14a21f5f476c6bfb114fc292f97563c5"
 
 # Sources that would match a founder device without naming the tag.
 WIDE_SOURCES = {

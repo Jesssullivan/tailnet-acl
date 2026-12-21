@@ -125,6 +125,7 @@ let host =
       , mcp_paper_search = "100.77.215.50"
       , mcp_wikipedia = "100.78.235.88"
       , mbp_13 = "100.122.197.52"
+      , blahaj_dr_mail = "100.85.63.111"
       }
 
 in  { user, group, autogroup, tag, service, host }
