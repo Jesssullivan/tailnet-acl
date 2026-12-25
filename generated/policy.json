@@ -151,6 +151,11 @@
 		"tag:icebox-prod": [
 			"autogroup:admin"
 		],
+		"tag:identity-db": [
+			"tag:k8s-operator",
+			"autogroup:admin",
+			"group:dollhouse-admins"
+		],
 		"tag:infra-idp": [
 			"autogroup:admin"
 		],
@@ -1167,6 +1172,17 @@
 			],
 			"dst": [
 				"tag:gftb-db"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
+				"tag:gcp-cold"
+			],
+			"dst": [
+				"tag:identity-db"
 			],
 			"ip": [
 				"tcp:5432"
@@ -4168,6 +4184,7 @@
 				"tinyland-blahaj-dr-mail:10025",
 				"tag:mi-portal-db:10024",
 				"tag:gftb-db:10024",
+				"tag:identity-db:10024",
 				"tag:mail-standby-mx:10024",
 				"tinyland-honey:10024"
 			]

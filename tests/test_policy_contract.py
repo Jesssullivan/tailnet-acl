@@ -902,7 +902,7 @@ class PolicyContractTest(unittest.TestCase):
                 "tag:ci-agent", "tag:kvm-proxy",
                 "tag:tag-authority", "tag:gftb-idp", "tag:tofu-state", "tag:infra-idp",
                 "tag:interim-build", "tag:honey-relay", "tag:mx-relay", "tag:sip-relay", "tag:gcp-cold",
-                "tag:mi-portal-db", "tag:gftb-db", "tag:etcd-voter", "tag:mail-standby-mx",
+                "tag:mi-portal-db", "tag:gftb-db", "tag:identity-db", "tag:etcd-voter", "tag:mail-standby-mx",
                 "tag:app-edge", "tag:murmur-api", "tag:murmur-prober", "tag:murmur-console",
                 "tag:murmur-receiver",
                 "tag:penguincam-dev", "tag:penguincam-prod",
@@ -2738,6 +2738,43 @@ class PolicyContractTest(unittest.TestCase):
             for rule in self.policy[surface]:
                 self.assertFalse(any(self._names_gftb_db(s) for s in rule["src"]), rule)
 
+    # tag:identity-db, the staff sign-in Postgres Service the honey Tailscale
+    # operator exposes on tcp 5432 (Linear TIN-8594, TIN-5770 dfc5f396 and
+    # 392fa4c2). One grant in, from the blahaj-dr standbys, nothing out. It
+    # holds staff credentials and realm keys, so no seat, group or user
+    # reaches it.
+    IDENTITY_DB = "tag:identity-db"
+    IDENTITY_DB_GRANTS = [
+        {"src": ["tag:gcp-cold"], "dst": ["tag:identity-db"], "ip": ["tcp:5432"]},
+    ]
+
+    def _names_identity_db(self, endpoint: str) -> bool:
+        return endpoint == self.IDENTITY_DB or endpoint.startswith(f"{self.IDENTITY_DB}:")
+
+    def test_identity_db_is_owned_like_operator_tags_and_owns_no_tag(self) -> None:
+        owners = self.policy["tagOwners"]
+        self.assertEqual(
+            owners[self.IDENTITY_DB],
+            ["tag:k8s-operator", "autogroup:admin", "group:dollhouse-admins"],
+        )
+        self.assertFalse([tag for tag, who in owners.items() if self.IDENTITY_DB in who])
+        self.assertNotIn(self.IDENTITY_DB, self.policy["hosts"])
+
+    def test_identity_db_inbound_is_exactly_the_standbys(self) -> None:
+        self.assertEqual(
+            [row for row in self.policy["grants"] if any(self._names_identity_db(d) for d in row["dst"])],
+            self.IDENTITY_DB_GRANTS,
+        )
+        for row in self.policy["acls"]:
+            self.assertFalse(any(self._names_identity_db(d) for d in row["dst"]), row)
+        for rule in self.policy["ssh"]:
+            self.assertFalse(any(self._names_identity_db(d) for d in rule["dst"]), rule)
+
+    def test_identity_db_is_never_a_source(self) -> None:
+        for surface in ("acls", "grants", "ssh"):
+            for rule in self.policy[surface]:
+                self.assertFalse(any(self._names_identity_db(s) for s in rule["src"]), rule)
+
     # tag:etcd-voter, the GCE etcd-only RKE2 server (Linear TIN-5125, Jess
     # ca33e186). It holds a full etcd copy and the cluster CA, so only the
     # three voters reach it, and it reaches only the voters' etcd, supervisor,
@@ -2863,7 +2900,7 @@ class PolicyContractTest(unittest.TestCase):
         "deny": [
             "tinyland-blahaj-dr-mail:22", "tinyland-blahaj-dr-mail:25",
             "tinyland-blahaj-dr-mail:10025",
-            "tag:mi-portal-db:10024", "tag:gftb-db:10024",
+            "tag:mi-portal-db:10024", "tag:gftb-db:10024", "tag:identity-db:10024",
             "tag:mail-standby-mx:10024", "tinyland-honey:10024",
         ],
     }
@@ -2922,6 +2959,7 @@ class PolicyContractTest(unittest.TestCase):
                 self.HONEY_SEEN_GRANT,
                 {"src": ["tag:gcp-cold"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
                 {"src": ["tag:gcp-cold"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
+                {"src": ["tag:gcp-cold"], "dst": ["tag:identity-db"], "ip": ["tcp:5432"]},
             ],
         )
 

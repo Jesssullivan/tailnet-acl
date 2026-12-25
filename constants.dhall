@@ -64,6 +64,7 @@ let tag =
       , gcp_cold = "tag:gcp-cold"
       , mi_portal_db = "tag:mi-portal-db"
       , gftb_db = "tag:gftb-db"
+      , identity_db = "tag:identity-db"
       , mail_standby_mx = "tag:mail-standby-mx"
       , etcd_voter = "tag:etcd-voter"
       , app_edge = "tag:app-edge"
