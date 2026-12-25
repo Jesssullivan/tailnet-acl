@@ -282,6 +282,16 @@
 -- alias. Pinned by tests/test_policy_contract.py and by policy tests in
 -- fragments/tests.dhall.
 --
+-- Honey and bumble reach tag:gf-developer on tcp:443 (Linear TIN-5125; Jess
+-- approved it on December 25, 2026). The cluster nodes pull from the build
+-- registry at gf.xoxd.ai, which resolves to that device. Sting already had
+-- the path through the row above. One row after it, from the two node
+-- addresses by host alias, on tcp:443 and no other port. It names no tag
+-- as the source: tag:dollhouse would admit every dollhouse device, and
+-- tag:k8s would widen everything that tag may do. The row admits any
+-- process on honey or bumble whose traffic leaves from that node's tailnet
+-- address, and nothing else.
+--
 -- tag:stage-edge, the tailnet-only staging site stage.xoxd.ai, one
 -- operator-exposed Kubernetes Service (Linear TIN-8604). One row:
 -- group:dollhouse-admins, neo, sting and petting-zoo-mini reach it on
@@ -650,6 +660,7 @@ let grants
           ]
           [ C.tag.gf_developer ]
           [ "tcp:443" ]
+      , G.net [ "tinyland-honey", "tinyland-bumble" ] [ C.tag.gf_developer ] [ "tcp:443" ]
       , G.net
           [ C.group.dollhouse_admins
           , "tinyland-neo"

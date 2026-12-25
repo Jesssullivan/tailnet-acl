@@ -1721,6 +1721,18 @@
 		},
 		{
 			"src": [
+				"tinyland-honey",
+				"tinyland-bumble"
+			],
+			"dst": [
+				"tag:gf-developer"
+			],
+			"ip": [
+				"tcp:443"
+			]
+		},
+		{
+			"src": [
 				"group:dollhouse-admins",
 				"tinyland-neo",
 				"tinyland-sting",
@@ -3670,7 +3682,31 @@
 			"src": "tinyland-honey",
 			"proto": "tcp",
 			"accept": [
-				"tag:softproxy-edge:9"
+				"tag:gf-developer:443"
+			],
+			"deny": [
+				"tag:gf-developer:22",
+				"tag:gf-developer:80",
+				"tag:gf-developer:8443"
+			]
+		},
+		{
+			"src": "tinyland-bumble",
+			"proto": "tcp",
+			"accept": [
+				"tag:gf-developer:443"
+			],
+			"deny": [
+				"tag:gf-developer:22",
+				"tag:gf-developer:80",
+				"tag:gf-developer:8443"
+			]
+		},
+		{
+			"src": "tag:dollhouse",
+			"proto": "tcp",
+			"accept": [
+				"tag:dollhouse:22"
 			],
 			"deny": [
 				"tag:gf-developer:443",
