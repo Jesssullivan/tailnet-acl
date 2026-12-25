@@ -1351,6 +1351,7 @@ let tests
           , "tinyland-blahaj-dr-mail:10025"
           , "${C.tag.mi_portal_db}:10024"
           , "${C.tag.gftb_db}:10024"
+          , "${C.tag.identity_db}:10024"
           , "${C.tag.mail_standby_mx}:10024"
           , "tinyland-honey:10024"
           ]

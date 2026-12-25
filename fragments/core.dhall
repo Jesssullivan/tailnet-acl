@@ -56,6 +56,14 @@
 -- tag:mi-portal-db. It owns no tag. Its one grant lives in
 -- fragments/grants.dhall.
 --
+-- tag:identity-db (Linear TIN-8594; Jess, TIN-5770 comments dfc5f396 and
+-- 392fa4c2: staff sign-in fails over after its own drill). It marks the
+-- tailnet device of one Kubernetes Service on honey,
+-- developer-identity/identity-db-tailnet: the staff sign-in Postgres primary,
+-- exposed by the honey Tailscale operator on tcp 5432 so the blahaj-dr
+-- standby can stream from it. The operator mints it, so it is owned like
+-- tag:gftb-db. It owns no tag. Its one grant lives in fragments/grants.dhall.
+--
 -- tag:etcd-voter (Linear TIN-5125; Jess, TIN-5125 comment ca33e186: the
 -- third voter "needs to be back and live on GCP or dreamcompute ASAP"). It
 -- marks the GCE etcd-only RKE2 server of tofu/stacks/gcp-etcd-voter in
@@ -289,6 +297,10 @@ let tagOwners
           [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
         }
       , { mapKey = C.tag.gftb_db
+        , mapValue =
+          [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
+        }
+      , { mapKey = C.tag.identity_db
         , mapValue =
           [ C.tag.k8s_operator, C.autogroup.admin, C.group.dollhouse_admins ]
         }

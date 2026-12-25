@@ -130,6 +130,13 @@
 -- tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover or host
 -- alias. Pinned by tests/test_policy_contract.py.
 --
+-- tag:identity-db, the staff sign-in Postgres on honey (Linear TIN-8594,
+-- TIN-5770 dfc5f396 and 392fa4c2). One row: the blahaj-dr standbys,
+-- tag:gcp-cold, reach it on tcp 5432 for streaming replication. No other
+-- source reaches it. Nothing names the tag as a source, so the device has no
+-- outbound tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover or
+-- host alias. Pinned by tests/test_policy_contract.py.
+--
 -- tag:mail-standby-mx, the second inbound Postfix in the honey cluster
 -- (Linear TIN-2632, TIN-5125 5a91030a row 4 and cf9bb418 row 3). One row:
 -- relay-1, tag:mx-relay, reaches it on tcp 25, its fallback when honey does
@@ -484,6 +491,7 @@ let grants
       , G.net [ C.tag.gcp_cold ] [ "tinyland-honey" ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
+      , G.net [ C.tag.gcp_cold ] [ C.tag.identity_db ] [ "tcp:5432" ]
       , G.net
           [ C.tag.etcd_voter ]
           [ "192.168.70.10/32", "192.168.70.11/32", "192.168.70.12/32" ]
