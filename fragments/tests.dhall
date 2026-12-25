@@ -182,8 +182,10 @@
 -- tag:gf-developer (Linear TIN-8469), one operator-exposed Service. Neo,
 -- sting, petting-zoo-mini and the two user identities of
 -- group:dollhouse-admins reach it on 443 and not on 22, 80 or 8443.
--- Honey, tag:k8s, tag:k8s-operator and tag:dev do not reach it on 443,
--- 80 or 22. tag:dev reaches every port on tag:k8s, so its row shows the
+-- Honey and bumble reach it on 443 and not on 22, 80 or 8443 (Linear
+-- TIN-5125). tag:dollhouse, tag:k8s, tag:k8s-operator and tag:dev do not
+-- reach it on 443, 80 or 22, so the node row grants by node address and
+-- not by tag. tag:dev reaches every port on tag:k8s, so its row shows the
 -- device does not share reach with the operator's default tag. Each of
 -- those rows accepts a flow the policy already grants, since a row needs a
 -- non-empty accept. The device has no flow out, so it has no row of its
@@ -1120,7 +1122,17 @@ let tests
         }
       , { src = "tinyland-honey"
         , proto = "tcp"
-        , accept = [ "${C.tag.softproxy_edge}:9" ]
+        , accept = [ "${C.tag.gf_developer}:443" ]
+        , deny = gfDeveloperSeatDeny
+        }
+      , { src = "tinyland-bumble"
+        , proto = "tcp"
+        , accept = [ "${C.tag.gf_developer}:443" ]
+        , deny = gfDeveloperSeatDeny
+        }
+      , { src = C.tag.dollhouse
+        , proto = "tcp"
+        , accept = [ "${C.tag.dollhouse}:22" ]
         , deny = gfDeveloperDeny
         }
       , { src = C.tag.k8s

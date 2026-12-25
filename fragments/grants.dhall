@@ -282,6 +282,29 @@
 -- alias. Pinned by tests/test_policy_contract.py and by policy tests in
 -- fragments/tests.dhall.
 --
+-- Honey and bumble reach tag:gf-developer on tcp:443 (Linear TIN-5125; Jess
+-- approved it on December 25, 2026). The cluster nodes pull from the build
+-- registry at gf.xoxd.ai, which resolves to that device. Sting already had
+-- the path through the row above. One row after it, from the two node
+-- addresses by host alias, on tcp:443 and no other port. It names no tag
+-- as the source: tag:dollhouse would admit every dollhouse device, and
+-- tag:k8s would widen everything that tag may do. The row admits any
+-- traffic that reaches the tag from that node's own tailnet address, and
+-- nothing else. In practice that means:
+--   * Every process on the node, and every pod on it in any namespace.
+--     The pod network masquerades pod egress to the node address, and
+--     both nodes send pod traffic for 100.64.0.0/10 into Tailscale. So
+--     any pod on honey or bumble gains tcp:443 to the tag.
+--   * Honey is also a subnet router (tag:subnet-router) with source
+--     translation on. That translation rewrites tailnet traffic going
+--     out to the LAN. It does not hand LAN devices honey's tailnet
+--     address. A LAN device would need a route for 100.64.0.0/10 through
+--     honey, and honey would need to rewrite that traffic to its own
+--     tailnet address. Without both, the traffic arrives from a LAN
+--     address and this row does not match it.
+-- Policy cannot tell a pod from the node, so no narrower source exists
+-- without a new tag. Narrowing pods is node firewall work, not this file.
+--
 -- tag:stage-edge, the tailnet-only staging site stage.xoxd.ai, one
 -- operator-exposed Kubernetes Service (Linear TIN-8604). One row:
 -- group:dollhouse-admins, neo, sting and petting-zoo-mini reach it on
@@ -648,6 +671,10 @@ let grants
           , "tinyland-sting"
           , "tinyland-petting-zoo-mini"
           ]
+          [ C.tag.gf_developer ]
+          [ "tcp:443" ]
+      , G.net
+          [ "tinyland-honey", "tinyland-bumble" ]
           [ C.tag.gf_developer ]
           [ "tcp:443" ]
       , G.net

@@ -844,7 +844,7 @@ class PolicyContractTest(unittest.TestCase):
                 printstack_seat_grant,
                 self.SOFTPROXY_GRANT,
                 self.SOFTPROXY_EDGE_GRANT,
-                *self.GF_DEVELOPER_GRANTS,
+                self.GF_DEVELOPER_GRANTS[0],
                 *self.STAGE_EDGE_GRANTS,
             ],
         )
@@ -3356,18 +3356,26 @@ class PolicyContractTest(unittest.TestCase):
     # honey, one Kubernetes Service the honey Tailscale operator exposes on
     # tcp 443 (Linear TIN-8469). The operator mints the tag, so it is owned
     # like tag:murmur-api. One grant in, from the tag:softproxy-edge sources,
-    # on tcp:443, nothing out.
+    # on tcp:443, nothing out. A second grant (Linear TIN-5125) lets the
+    # cluster nodes honey and bumble reach it on tcp:443 by node address, so
+    # they can pull from gf.xoxd.ai. No tag gains reach.
     GF_DEVELOPER = "tag:gf-developer"
     GF_DEVELOPER_SOURCES = (
         "jess@sulliwood.org", "jsullivan2@gmail.com",
         "tinyland-neo", "tinyland-sting", "tinyland-petting-zoo-mini",
     )
+    GF_DEVELOPER_NODE_SOURCES = ("tinyland-honey", "tinyland-bumble")
     GF_DEVELOPER_GRANTS = [
         {
             "src": [
                 "group:dollhouse-admins", "tinyland-neo", "tinyland-sting",
                 "tinyland-petting-zoo-mini",
             ],
+            "dst": ["tag:gf-developer"],
+            "ip": ["tcp:443"],
+        },
+        {
+            "src": ["tinyland-honey", "tinyland-bumble"],
             "dst": ["tag:gf-developer"],
             "ip": ["tcp:443"],
         },
@@ -3380,12 +3388,12 @@ class PolicyContractTest(unittest.TestCase):
             "accept": ["tag:gf-developer:443"],
             "deny": ["tag:gf-developer:22", "tag:gf-developer:80", "tag:gf-developer:8443"],
         }
-        for src in GF_DEVELOPER_SOURCES
+        for src in GF_DEVELOPER_SOURCES + GF_DEVELOPER_NODE_SOURCES
     ] + [
         {"src": src, "proto": "tcp", "accept": [accept], "deny": deny}
         # A comprehension in a class body sees class names only in its first clause.
         for deny, outsiders in ((GF_DEVELOPER_DENY, (
-            ("tinyland-honey", "tag:softproxy-edge:9"),
+            ("tag:dollhouse", "tag:dollhouse:22"),
             ("tag:k8s", "tag:k8s:443"),
             ("tag:k8s-operator", "tag:k8s:443"),
             ("tag:dev", "tag:dev:22"),
@@ -3416,7 +3424,7 @@ class PolicyContractTest(unittest.TestCase):
         self.assertFalse([tag for tag, who in owners.items() if self.GF_DEVELOPER in who])
         self.assertNotIn(self.GF_DEVELOPER, self.policy["hosts"])
 
-    def test_gf_developer_inbound_is_exactly_one_grant_on_443(self) -> None:
+    def test_gf_developer_inbound_is_exactly_two_grants_on_443(self) -> None:
         self.assertEqual(
             [r for r in self.policy["grants"] if any(self._names_tag(self.GF_DEVELOPER, d) for d in r["dst"])],
             self.GF_DEVELOPER_GRANTS,
@@ -3451,10 +3459,35 @@ class PolicyContractTest(unittest.TestCase):
             for target in entry["accept"]
             if self._names_tag(self.GF_DEVELOPER, target)
         }
-        self.assertEqual(accepted, {(src, "tag:gf-developer:443") for src in self.GF_DEVELOPER_SOURCES})
-        for src in ("tinyland-honey", "tag:k8s", "tag:k8s-operator", "tag:dev"):
+        self.assertEqual(
+            accepted,
+            {
+                (src, "tag:gf-developer:443")
+                for src in self.GF_DEVELOPER_SOURCES + self.GF_DEVELOPER_NODE_SOURCES
+            },
+        )
+        for src in ("tag:dollhouse", "tag:k8s", "tag:k8s-operator", "tag:dev"):
             denies = [d for t in self.policy["tests"] if t["src"] == src for d in t["deny"]]
             self.assertIn("tag:gf-developer:443", denies, src)
+        for src in self.GF_DEVELOPER_NODE_SOURCES:
+            denies = {d for t in self.policy["tests"] if t["src"] == src for d in t["deny"]}
+            self.assertLessEqual(
+                {"tag:gf-developer:22", "tag:gf-developer:80", "tag:gf-developer:8443"}, denies, src,
+            )
+
+    def test_gf_developer_node_row_names_only_honey_and_bumble_by_address(self) -> None:
+        hosts = self.policy["hosts"]
+        self.assertEqual(hosts["tinyland-honey"], "100.113.89.12")
+        self.assertEqual(hosts["tinyland-bumble"], "100.88.101.107")
+        node_rows = [
+            r for r in self.policy["grants"]
+            if any(self._names_tag(self.GF_DEVELOPER, d) for d in r["dst"])
+            and set(r["src"]) & set(self.GF_DEVELOPER_NODE_SOURCES)
+        ]
+        self.assertEqual(node_rows, [self.GF_DEVELOPER_GRANTS[1]])
+        for row in self.policy["grants"]:
+            if any(self._names_tag(self.GF_DEVELOPER, d) for d in row["dst"]):
+                self.assertFalse([s for s in row["src"] if s.startswith("tag:")], row)
 
     def test_ssh_tests_deny_tailscale_ssh_to_gf_developer(self) -> None:
         for entry in self.GF_DEVELOPER_SSH_TESTS:
