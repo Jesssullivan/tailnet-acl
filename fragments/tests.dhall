@@ -111,7 +111,8 @@
 -- tinyland-blahaj-dr-mail, on 10024 and not on 22, 25 or 10025. It does not reach 10024
 -- on honey or on the database or second-MX tags. No tag:gcp-cold:10024
 -- denial is written: the mail standby carries that tag, so a tag test would
--- resolve to it and accept. tag:gcp-cold reaches honey on 25 and not on 22,
+-- resolve to it and accept. relay-1's promotion witness reaches the two
+-- database tags on 5432 only, and 5432 on no voter. tag:gcp-cold reaches honey on 25 and not on 22,
 -- 443, 465, 587, 993, 5432, 6443, 9345 or 10250, and not bumble or sting on
 -- 25.
 --
@@ -1373,6 +1374,19 @@ let tests
           , "${C.tag.gftb_db}:10024"
           , "${C.tag.mail_standby_mx}:10024"
           , "tinyland-honey:10024"
+          ]
+        }
+      , { src = C.tag.mx_relay
+        , proto = "tcp"
+        , accept = [ "${C.tag.mi_portal_db}:5432", "${C.tag.gftb_db}:5432" ]
+        , deny =
+          [ "${C.tag.mi_portal_db}:22"
+          , "${C.tag.mi_portal_db}:9187"
+          , "${C.tag.gftb_db}:22"
+          , "${C.tag.gftb_db}:9187"
+          , "tinyland-honey:5432"
+          , "tinyland-bumble:5432"
+          , "tinyland-sting:5432"
           ]
         }
       , { src = C.tag.gcp_cold

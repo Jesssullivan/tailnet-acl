@@ -117,17 +117,20 @@
 --     blahaj-dr standby joins under the one tag.
 --
 -- tag:mi-portal-db, the mi-portal Postgres on honey (Linear TIN-3057,
--- ruling R-DR-20261205B). Two rows: the blahaj-dr standby, tag:gcp-cold,
--- reaches it on tcp 5432 for streaming replication, and it reaches
--- tag:gcp-cold on tcp 5432, the way home below. No other source reaches it
--- and it reaches nothing else. The tag has no SSH rule, nodeAttr,
--- autoApprover or host alias. Pinned by tests/test_policy_contract.py.
+-- ruling R-DR-20261205B). Three rows on tcp 5432. The blahaj-dr standby,
+-- tag:gcp-cold, reaches it for streaming replication. relay-1, tag:mx-relay,
+-- reaches it for the promotion witness (TIN-5125): a Postgres SSLRequest
+-- every 30 seconds with no credentials and no session (blahaj
+-- ansible/roles/promotion_vote). It reaches tag:gcp-cold, the way home below.
+-- No other source reaches it and it reaches nothing else. The tag has no SSH
+-- rule, nodeAttr, autoApprover or host alias. Pinned by
+-- tests/test_policy_contract.py.
 --
 -- tag:gftb-db, the GFTB member and Keycloak Postgres on honey (Linear
--- TIN-3847, TIN-5125 bf660737). Two rows, as for tag:mi-portal-db: the
--- blahaj-dr standbys reach them on tcp 5432, and they reach tag:gcp-cold on
--- tcp 5432. No SSH rule, nodeAttr, autoApprover or host alias. Pinned by
--- tests/test_policy_contract.py.
+-- TIN-3847, TIN-5125 bf660737). Three rows on tcp 5432, as for
+-- tag:mi-portal-db: in from the blahaj-dr standbys and the relay-1 witness,
+-- out to tag:gcp-cold. No SSH rule, nodeAttr, autoApprover or host alias.
+-- Pinned by tests/test_policy_contract.py.
 --
 -- The way home (Linear TIN-5125, blahaj scripts/recovery/lease_return.py).
 -- After a takeover the GCP copy is the primary, and honey streams back from
@@ -491,6 +494,8 @@ let grants
       , G.net [ C.tag.gcp_cold ] [ "tinyland-honey" ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
+      , G.net [ C.tag.mx_relay ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
+      , G.net [ C.tag.mx_relay ] [ C.tag.gftb_db ] [ "tcp:5432" ]
       , G.net [ C.tag.mi_portal_db ] [ C.tag.gcp_cold ] [ "tcp:5432" ]
       , G.net [ C.tag.gftb_db ] [ C.tag.gcp_cold ] [ "tcp:5432" ]
       , G.net

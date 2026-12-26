@@ -142,6 +142,14 @@
 	"dst": ["tag:gftb-db"],
 	"ip": ["tcp:5432"]
 }, {
+	"src": ["tag:mx-relay"],
+	"dst": ["tag:mi-portal-db"],
+	"ip": ["tcp:5432"]
+}, {
+	"src": ["tag:mx-relay"],
+	"dst": ["tag:gftb-db"],
+	"ip": ["tcp:5432"]
+}, {
 	"src": ["tag:mi-portal-db"],
 	"dst": ["tag:gcp-cold"],
 	"ip": ["tcp:5432"]

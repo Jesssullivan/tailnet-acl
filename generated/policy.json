@@ -1174,6 +1174,28 @@
 		},
 		{
 			"src": [
+				"tag:mx-relay"
+			],
+			"dst": [
+				"tag:mi-portal-db"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
+				"tag:mx-relay"
+			],
+			"dst": [
+				"tag:gftb-db"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
 				"tag:mi-portal-db"
 			],
 			"dst": [
@@ -4192,6 +4214,23 @@
 				"tag:gftb-db:10024",
 				"tag:mail-standby-mx:10024",
 				"tinyland-honey:10024"
+			]
+		},
+		{
+			"src": "tag:mx-relay",
+			"proto": "tcp",
+			"accept": [
+				"tag:mi-portal-db:5432",
+				"tag:gftb-db:5432"
+			],
+			"deny": [
+				"tag:mi-portal-db:22",
+				"tag:mi-portal-db:9187",
+				"tag:gftb-db:22",
+				"tag:gftb-db:9187",
+				"tinyland-honey:5432",
+				"tinyland-bumble:5432",
+				"tinyland-sting:5432"
 			]
 		},
 		{
