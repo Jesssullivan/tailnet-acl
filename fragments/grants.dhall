@@ -117,18 +117,25 @@
 --     blahaj-dr standby joins under the one tag.
 --
 -- tag:mi-portal-db, the mi-portal Postgres on honey (Linear TIN-3057,
--- ruling R-DR-20261205B). One row: the blahaj-dr standby, tag:gcp-cold,
--- reaches it on tcp 5432 for streaming replication. No other source
--- reaches it. Nothing names the tag as a source, so the device has no
--- outbound tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover
--- or host alias. Pinned by tests/test_policy_contract.py.
+-- ruling R-DR-20261205B). Two rows: the blahaj-dr standby, tag:gcp-cold,
+-- reaches it on tcp 5432 for streaming replication, and it reaches
+-- tag:gcp-cold on tcp 5432, the way home below. No other source reaches it
+-- and it reaches nothing else. The tag has no SSH rule, nodeAttr,
+-- autoApprover or host alias. Pinned by tests/test_policy_contract.py.
 --
 -- tag:gftb-db, the GFTB member and Keycloak Postgres on honey (Linear
--- TIN-3847, TIN-5125 bf660737). One row: the blahaj-dr standbys, tag:gcp-cold,
--- reach them on tcp 5432 for streaming replication. No other source reaches
--- them. Nothing names the tag as a source, so the devices have no outbound
--- tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover or host
--- alias. Pinned by tests/test_policy_contract.py.
+-- TIN-3847, TIN-5125 bf660737). Two rows, as for tag:mi-portal-db: the
+-- blahaj-dr standbys reach them on tcp 5432, and they reach tag:gcp-cold on
+-- tcp 5432. No SSH rule, nodeAttr, autoApprover or host alias. Pinned by
+-- tests/test_policy_contract.py.
+--
+-- The way home (Linear TIN-5125, blahaj scripts/recovery/lease_return.py).
+-- After a takeover the GCP copy is the primary, and honey streams back from
+-- it through an egress device that carries honey's database tag. The
+-- destination is a tag, so every blahaj-dr standby is in it: the mail
+-- standby has no listener on 5432, and each database copy asks for its
+-- replication password. The two directions are separate rows on purpose:
+-- either can go without the other.
 --
 -- tag:mail-standby-mx, the second inbound Postfix in the honey cluster
 -- (Linear TIN-2632, TIN-5125 5a91030a row 4 and cf9bb418 row 3). One row:
@@ -484,6 +491,8 @@ let grants
       , G.net [ C.tag.gcp_cold ] [ "tinyland-honey" ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
+      , G.net [ C.tag.mi_portal_db ] [ C.tag.gcp_cold ] [ "tcp:5432" ]
+      , G.net [ C.tag.gftb_db ] [ C.tag.gcp_cold ] [ "tcp:5432" ]
       , G.net
           [ C.tag.etcd_voter ]
           [ "192.168.70.10/32", "192.168.70.11/32", "192.168.70.12/32" ]

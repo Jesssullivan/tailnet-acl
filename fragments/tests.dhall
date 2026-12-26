@@ -115,6 +115,10 @@
 -- 443, 465, 587, 993, 5432, 6443, 9345 or 10250, and not bumble or sting on
 -- 25.
 --
+-- The way home (Linear TIN-5125). tag:mi-portal-db and tag:gftb-db reach
+-- tag:gcp-cold on 5432 and not on 22, 25, 587, 993, 10024 or 10025. They do
+-- not reach each other, honey or relay-1.
+--
 -- tag:murmur-api (Linear TIN-8187), one operator-exposed Service. Sting
 -- reaches it on 8443 and 443 and not on 22 or 80. Neo and the two user
 -- identities do not reach it on 8443, 22 or 443, so a laptop has no path.
@@ -318,6 +322,22 @@ let mailStandbyMxDeny =
       , "${C.tag.mail_standby_mx}:465"
       , "${C.tag.mail_standby_mx}:587"
       , "${C.tag.mail_standby_mx}:993"
+      ]
+
+let wayHomeDeny
+    : List Text
+    = [ "${C.tag.gcp_cold}:22"
+      , "${C.tag.gcp_cold}:25"
+      , "${C.tag.gcp_cold}:587"
+      , "${C.tag.gcp_cold}:993"
+      , "${C.tag.gcp_cold}:10024"
+      , "${C.tag.gcp_cold}:10025"
+      , "${C.tag.mi_portal_db}:5432"
+      , "${C.tag.gftb_db}:5432"
+      , "${C.tag.mx_relay}:25"
+      , "tinyland-honey:22"
+      , "tinyland-honey:5432"
+      , "tinyland-honey:6443"
       ]
 
 let sshUsers = [ "root", "jess", "jsullivan2", "admin" ]
@@ -1371,6 +1391,16 @@ let tests
           , "tinyland-bumble:25"
           , "tinyland-sting:25"
           ]
+        }
+      , { src = C.tag.mi_portal_db
+        , proto = "tcp"
+        , accept = [ "${C.tag.gcp_cold}:5432" ]
+        , deny = wayHomeDeny
+        }
+      , { src = C.tag.gftb_db
+        , proto = "tcp"
+        , accept = [ "${C.tag.gcp_cold}:5432" ]
+        , deny = wayHomeDeny
         }
       ]
 
