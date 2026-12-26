@@ -142,6 +142,22 @@
 	"dst": ["tag:gftb-db"],
 	"ip": ["tcp:5432"]
 }, {
+	"src": ["tag:mx-relay"],
+	"dst": ["tag:mi-portal-db"],
+	"ip": ["tcp:5432"]
+}, {
+	"src": ["tag:mx-relay"],
+	"dst": ["tag:gftb-db"],
+	"ip": ["tcp:5432"]
+}, {
+	"src": ["tag:mi-portal-db"],
+	"dst": ["tag:gcp-cold"],
+	"ip": ["tcp:5432"]
+}, {
+	"src": ["tag:gftb-db"],
+	"dst": ["tag:gcp-cold"],
+	"ip": ["tcp:5432"]
+}, {
 	"src": ["tag:etcd-voter"],
 	"dst": ["192.168.70.10/32", "192.168.70.11/32", "192.168.70.12/32"],
 	"ip": ["tcp:2379", "tcp:2380", "tcp:6443", "tcp:9345", "tcp:10250", "udp:8472"]

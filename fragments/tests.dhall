@@ -111,9 +111,14 @@
 -- tinyland-blahaj-dr-mail, on 10024 and not on 22, 25 or 10025. It does not reach 10024
 -- on honey or on the database or second-MX tags. No tag:gcp-cold:10024
 -- denial is written: the mail standby carries that tag, so a tag test would
--- resolve to it and accept. tag:gcp-cold reaches honey on 25 and not on 22,
+-- resolve to it and accept. relay-1's promotion witness reaches the two
+-- database tags on 5432 only, and 5432 on no voter. tag:gcp-cold reaches honey on 25 and not on 22,
 -- 443, 465, 587, 993, 5432, 6443, 9345 or 10250, and not bumble or sting on
 -- 25.
+--
+-- The way home (Linear TIN-5125). tag:mi-portal-db and tag:gftb-db reach
+-- tag:gcp-cold on 5432 and not on 22, 25, 587, 993, 10024 or 10025. They do
+-- not reach each other, honey or relay-1.
 --
 -- tag:murmur-api (Linear TIN-8187), one operator-exposed Service. Sting
 -- reaches it on 8443 and 443 and not on 22 or 80. Neo and the two user
@@ -318,6 +323,22 @@ let mailStandbyMxDeny =
       , "${C.tag.mail_standby_mx}:465"
       , "${C.tag.mail_standby_mx}:587"
       , "${C.tag.mail_standby_mx}:993"
+      ]
+
+let wayHomeDeny
+    : List Text
+    = [ "${C.tag.gcp_cold}:22"
+      , "${C.tag.gcp_cold}:25"
+      , "${C.tag.gcp_cold}:587"
+      , "${C.tag.gcp_cold}:993"
+      , "${C.tag.gcp_cold}:10024"
+      , "${C.tag.gcp_cold}:10025"
+      , "${C.tag.mi_portal_db}:5432"
+      , "${C.tag.gftb_db}:5432"
+      , "${C.tag.mx_relay}:25"
+      , "tinyland-honey:22"
+      , "tinyland-honey:5432"
+      , "tinyland-honey:6443"
       ]
 
 let sshUsers = [ "root", "jess", "jsullivan2", "admin" ]
@@ -1355,6 +1376,19 @@ let tests
           , "tinyland-honey:10024"
           ]
         }
+      , { src = C.tag.mx_relay
+        , proto = "tcp"
+        , accept = [ "${C.tag.mi_portal_db}:5432", "${C.tag.gftb_db}:5432" ]
+        , deny =
+          [ "${C.tag.mi_portal_db}:22"
+          , "${C.tag.mi_portal_db}:9187"
+          , "${C.tag.gftb_db}:22"
+          , "${C.tag.gftb_db}:9187"
+          , "tinyland-honey:5432"
+          , "tinyland-bumble:5432"
+          , "tinyland-sting:5432"
+          ]
+        }
       , { src = C.tag.gcp_cold
         , proto = "tcp"
         , accept = [ "tinyland-honey:25" ]
@@ -1371,6 +1405,16 @@ let tests
           , "tinyland-bumble:25"
           , "tinyland-sting:25"
           ]
+        }
+      , { src = C.tag.mi_portal_db
+        , proto = "tcp"
+        , accept = [ "${C.tag.gcp_cold}:5432" ]
+        , deny = wayHomeDeny
+        }
+      , { src = C.tag.gftb_db
+        , proto = "tcp"
+        , accept = [ "${C.tag.gcp_cold}:5432" ]
+        , deny = wayHomeDeny
         }
       ]
 

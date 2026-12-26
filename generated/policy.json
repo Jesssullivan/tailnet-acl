@@ -1174,6 +1174,50 @@
 		},
 		{
 			"src": [
+				"tag:mx-relay"
+			],
+			"dst": [
+				"tag:mi-portal-db"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
+				"tag:mx-relay"
+			],
+			"dst": [
+				"tag:gftb-db"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
+				"tag:mi-portal-db"
+			],
+			"dst": [
+				"tag:gcp-cold"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
+				"tag:gftb-db"
+			],
+			"dst": [
+				"tag:gcp-cold"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
 				"tag:etcd-voter"
 			],
 			"dst": [
@@ -4173,6 +4217,23 @@
 			]
 		},
 		{
+			"src": "tag:mx-relay",
+			"proto": "tcp",
+			"accept": [
+				"tag:mi-portal-db:5432",
+				"tag:gftb-db:5432"
+			],
+			"deny": [
+				"tag:mi-portal-db:22",
+				"tag:mi-portal-db:9187",
+				"tag:gftb-db:22",
+				"tag:gftb-db:9187",
+				"tinyland-honey:5432",
+				"tinyland-bumble:5432",
+				"tinyland-sting:5432"
+			]
+		},
+		{
 			"src": "tag:gcp-cold",
 			"proto": "tcp",
 			"accept": [
@@ -4190,6 +4251,48 @@
 				"tinyland-honey:10250",
 				"tinyland-bumble:25",
 				"tinyland-sting:25"
+			]
+		},
+		{
+			"src": "tag:mi-portal-db",
+			"proto": "tcp",
+			"accept": [
+				"tag:gcp-cold:5432"
+			],
+			"deny": [
+				"tag:gcp-cold:22",
+				"tag:gcp-cold:25",
+				"tag:gcp-cold:587",
+				"tag:gcp-cold:993",
+				"tag:gcp-cold:10024",
+				"tag:gcp-cold:10025",
+				"tag:mi-portal-db:5432",
+				"tag:gftb-db:5432",
+				"tag:mx-relay:25",
+				"tinyland-honey:22",
+				"tinyland-honey:5432",
+				"tinyland-honey:6443"
+			]
+		},
+		{
+			"src": "tag:gftb-db",
+			"proto": "tcp",
+			"accept": [
+				"tag:gcp-cold:5432"
+			],
+			"deny": [
+				"tag:gcp-cold:22",
+				"tag:gcp-cold:25",
+				"tag:gcp-cold:587",
+				"tag:gcp-cold:993",
+				"tag:gcp-cold:10024",
+				"tag:gcp-cold:10025",
+				"tag:mi-portal-db:5432",
+				"tag:gftb-db:5432",
+				"tag:mx-relay:25",
+				"tinyland-honey:22",
+				"tinyland-honey:5432",
+				"tinyland-honey:6443"
 			]
 		}
 	],
