@@ -1174,28 +1174,6 @@
 		},
 		{
 			"src": [
-				"tag:mx-relay"
-			],
-			"dst": [
-				"tag:mi-portal-db"
-			],
-			"ip": [
-				"tcp:5432"
-			]
-		},
-		{
-			"src": [
-				"tag:mx-relay"
-			],
-			"dst": [
-				"tag:gftb-db"
-			],
-			"ip": [
-				"tcp:5432"
-			]
-		},
-		{
-			"src": [
 				"tag:etcd-voter"
 			],
 			"dst": [
@@ -4213,30 +4191,18 @@
 			"src": "tag:mx-relay",
 			"proto": "tcp",
 			"accept": [
-				"tag:mi-portal-db:5432",
-				"tag:gftb-db:5432"
-			],
-			"deny": [
-				"tag:mi-portal-db:22",
-				"tag:mi-portal-db:9187",
-				"tag:gftb-db:22",
-				"tag:gftb-db:9187",
-				"tinyland-honey:5432",
-				"tinyland-bumble:5432",
-				"tinyland-sting:5432"
-			]
-		},
-		{
-			"src": "tag:mx-relay",
-			"proto": "tcp",
-			"accept": [
 				"tag:pg-apps:443"
 			],
 			"deny": [
 				"tag:pg-apps:22",
 				"tag:pg-apps:80",
 				"tag:pg-apps:5432",
-				"tag:pg-apps:8080"
+				"tag:pg-apps:8080",
+				"tag:mi-portal-db:5432",
+				"tag:gftb-db:5432",
+				"tinyland-honey:5432",
+				"tinyland-bumble:5432",
+				"tinyland-sting:5432"
 			]
 		},
 		{
