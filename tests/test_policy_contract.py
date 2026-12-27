@@ -383,11 +383,10 @@ class PolicyContractTest(unittest.TestCase):
         # Linear TIN-5125 (offsite LMTP trial, TIN-9358): relay-1 reaches the
         # mail standby's one tailnet address on tcp 10024 only.
         {"src": ["tag:mx-relay"], "dst": ["tinyland-blahaj-dr-mail"], "ip": ["tcp:10024"]},
-        # Linear TIN-5125: the promotion witness on relay-1 asks each database
-        # for an SSLRequest answer, with no credentials.
-        {"src": ["tag:mx-relay"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
-        {"src": ["tag:mx-relay"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
         {"src": ["tag:mx-relay"], "dst": ["tinyland-loki-push"], "ip": ["tcp:443"]},
+        # Linear TIN-5125: the promotion witness on relay-1 reads home's own
+        # health document, on ProxyGroup `apps`.
+        {"src": ["tag:mx-relay"], "dst": ["svc:home-health", "tag:pg-apps"], "ip": ["tcp:443"]},
     ]
     EXPORTER_EGRESS_GRANT = {
         "src": ["tag:k8s-egress-nodeexporter"],
@@ -501,12 +500,12 @@ class PolicyContractTest(unittest.TestCase):
         # The loki-push alias is reached only by the relay shipper row.
         self.assertEqual(
             [row for row in self.policy["grants"] if "tinyland-loki-push" in row["dst"]],
-            [self.MX_RELAY_GRANTS[-1]],
+            [{"src": [tag], "dst": ["tinyland-loki-push"], "ip": ["tcp:443"]}],
         )
         for row in self.policy["acls"]:
             self.assertFalse(any(d.startswith("tinyland-loki-push:") for d in row["dst"]), row)
 
-    def test_mx_relay_reaches_only_honey_25_465_and_loki_push_443(self) -> None:
+    def test_mx_relay_reaches_only_its_named_services(self) -> None:
         # Every rule that would apply to relay-1 as a source after the retag:
         # its tag, its alias, an address range holding it, or a universal
         # source. Policy is additive, so this set is its whole reach.
@@ -529,9 +528,9 @@ class PolicyContractTest(unittest.TestCase):
                 ("tag:gcp-cold", "tcp:587"),
                 ("tag:mail-standby-mx", "tcp:25"),
                 ("tinyland-blahaj-dr-mail", "tcp:10024"),
-                ("tag:mi-portal-db", "tcp:5432"),
-                ("tag:gftb-db", "tcp:5432"),
                 ("tinyland-loki-push", "tcp:443"),
+                ("svc:home-health", "tcp:443"),
+                ("tag:pg-apps", "tcp:443"),
             },
         )
         # So no other honey port (22, 6443, 9345, 10250, ...), and nothing on
@@ -1249,12 +1248,16 @@ class PolicyContractTest(unittest.TestCase):
     # Services named here, starting with the svc:tubebrain-preview pilot.
     # Each svc grant has a device twin to tag:pg-apps on the same port with
     # the same sources (the TIN-4686 neo probe, see the o11y twins above).
-    PG_APPS_SERVICES = ("svc:tubebrain-preview",)
+    # svc:home-health has one reader, relay-1 (TIN-5125), and its twin is in
+    # the same row. No twin gives a reader another Service: a tag destination
+    # is the tagged devices' own addresses, and no proxy listens there.
+    PG_APPS_SERVICES = ("svc:tubebrain-preview", "svc:home-health")
     PG_APPS_READERS = [
         "group:dollhouse-admins", "group:dollhouse-users", "tag:dev",
         "tag:dollhouse", "tag:k8s", "tag:k8s-operator",
     ]
     PG_APPS_GRANTS = [
+        {"src": ["tag:mx-relay"], "dst": ["svc:home-health", "tag:pg-apps"], "ip": ["tcp:443"]},
         {"src": PG_APPS_READERS, "dst": ["svc:tubebrain-preview"], "ip": ["tcp:443"]},
         {"src": PG_APPS_READERS, "dst": ["tag:pg-apps"], "ip": ["tcp:443"]},
     ]
@@ -1790,7 +1793,7 @@ class PolicyContractTest(unittest.TestCase):
                 self.GF_POOL_CELL_EGRESS_POLICY_TEST,
                 self.MAIL_STANDBY_MX_POLICY_TEST,
                 self.OFFSITE_LMTP_POLICY_TEST,
-                self.WITNESS_DB_POLICY_TEST,
+                self.WITNESS_HEALTH_POLICY_TEST,
                 self.HONEY_SEEN_POLICY_TEST,
                 *FOUNDER_POLICY_TESTS,
             ],
@@ -2675,13 +2678,11 @@ class PolicyContractTest(unittest.TestCase):
 
     # tag:mi-portal-db, the mi-portal Postgres Service the honey Tailscale
     # operator exposes on tcp 5432 (Linear TIN-3057, ruling R-DR-20261205B,
-    # TIN-5125 d077ddf9). Two grants in, the blahaj-dr standby and the relay-1
-    # witness (TIN-5125), nothing out. It holds finance data, so no seat,
-    # group or user reaches it.
+    # TIN-5125 d077ddf9). One grant in, from the blahaj-dr standby, nothing
+    # out. It holds finance data, so no seat, group or user reaches it.
     MI_PORTAL_DB = "tag:mi-portal-db"
     MI_PORTAL_DB_GRANTS = [
         {"src": ["tag:gcp-cold"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
-        {"src": ["tag:mx-relay"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
     ]
 
     def _names_mi_portal_db(self, endpoint: str) -> bool:
@@ -2696,7 +2697,7 @@ class PolicyContractTest(unittest.TestCase):
         self.assertFalse([tag for tag, who in owners.items() if self.MI_PORTAL_DB in who])
         self.assertNotIn(self.MI_PORTAL_DB, self.policy["hosts"])
 
-    def test_mi_portal_db_inbound_is_exactly_the_standby_and_the_witness(self) -> None:
+    def test_mi_portal_db_inbound_is_exactly_the_standby(self) -> None:
         self.assertEqual(
             [row for row in self.policy["grants"] if any(self._names_mi_portal_db(d) for d in row["dst"])],
             self.MI_PORTAL_DB_GRANTS,
@@ -2713,13 +2714,11 @@ class PolicyContractTest(unittest.TestCase):
 
     # tag:gftb-db, the GFTB member and Keycloak Postgres Services the honey
     # Tailscale operator exposes on tcp 5432 (Linear TIN-3847, TIN-5125
-    # bf660737). Two grants in, the blahaj-dr standbys and the relay-1 witness
-    # (TIN-5125), nothing out. They hold member and identity data, so no
-    # seat, group or user reaches them.
+    # bf660737). One grant in, from the blahaj-dr standbys, nothing out. They
+    # hold member and identity data, so no seat, group or user reaches them.
     GFTB_DB = "tag:gftb-db"
     GFTB_DB_GRANTS = [
         {"src": ["tag:gcp-cold"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
-        {"src": ["tag:mx-relay"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
     ]
 
     def _names_gftb_db(self, endpoint: str) -> bool:
@@ -2734,7 +2733,7 @@ class PolicyContractTest(unittest.TestCase):
         self.assertFalse([tag for tag, who in owners.items() if self.GFTB_DB in who])
         self.assertNotIn(self.GFTB_DB, self.policy["hosts"])
 
-    def test_gftb_db_inbound_is_exactly_the_standbys_and_the_witness(self) -> None:
+    def test_gftb_db_inbound_is_exactly_the_standbys(self) -> None:
         self.assertEqual(
             [row for row in self.policy["grants"] if any(self._names_gftb_db(d) for d in row["dst"])],
             self.GFTB_DB_GRANTS,
@@ -2878,13 +2877,13 @@ class PolicyContractTest(unittest.TestCase):
             "tag:mail-standby-mx:10024", "tinyland-honey:10024",
         ],
     }
-    WITNESS_DB_POLICY_TEST = {
+    WITNESS_HEALTH_POLICY_TEST = {
         "src": "tag:mx-relay",
         "proto": "tcp",
-        "accept": ["tag:mi-portal-db:5432", "tag:gftb-db:5432"],
+        "accept": ["tag:pg-apps:443"],
         "deny": [
-            "tag:mi-portal-db:22", "tag:mi-portal-db:9187",
-            "tag:gftb-db:22", "tag:gftb-db:9187",
+            "tag:pg-apps:22", "tag:pg-apps:80", "tag:pg-apps:5432", "tag:pg-apps:8080",
+            "tag:mi-portal-db:5432", "tag:gftb-db:5432",
             "tinyland-honey:5432", "tinyland-bumble:5432", "tinyland-sting:5432",
         ],
     }

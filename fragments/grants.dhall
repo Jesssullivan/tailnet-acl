@@ -117,20 +117,28 @@
 --     blahaj-dr standby joins under the one tag.
 --
 -- tag:mi-portal-db, the mi-portal Postgres on honey (Linear TIN-3057,
--- ruling R-DR-20261205B). Two rows on tcp 5432: the blahaj-dr standby,
--- tag:gcp-cold, for streaming replication, and relay-1, tag:mx-relay, for
--- the promotion witness (TIN-5125). The witness sends a Postgres SSLRequest
--- every 30 seconds with no credentials and opens no session (blahaj
--- ansible/roles/promotion_vote). No other source reaches it. Nothing names the tag as a source, so the device has no
+-- ruling R-DR-20261205B). One row: the blahaj-dr standby, tag:gcp-cold,
+-- reaches it on tcp 5432 for streaming replication. No other source
+-- reaches it: relay-1's promotion witness reads svc:home-health instead
+-- (TIN-5125). Nothing names the tag as a source, so the device has no
 -- outbound tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover
 -- or host alias. Pinned by tests/test_policy_contract.py.
 --
 -- tag:gftb-db, the GFTB member and Keycloak Postgres on honey (Linear
--- TIN-3847, TIN-5125 bf660737). Two rows on tcp 5432, as for
--- tag:mi-portal-db: the blahaj-dr standbys and the relay-1 witness. No other
--- source reaches them. Nothing names the tag as a source, so the devices have no outbound
+-- TIN-3847, TIN-5125 bf660737). One row, as for tag:mi-portal-db: the
+-- blahaj-dr standbys, tag:gcp-cold, reach them on tcp 5432. No other source
+-- reaches them. Nothing names the tag as a source, so the devices have no outbound
 -- tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover or host
 -- alias. Pinned by tests/test_policy_contract.py.
+--
+-- svc:home-health, home's own health document (Linear TIN-5125; blahaj
+-- deploy/honey/home-health). One row on tcp 443: relay-1, tag:mx-relay, reads
+-- which service groups home says it serves, for its promotion vote. ProxyGroup
+-- `apps` serves it, one proxy on each node. The row also names tag:pg-apps,
+-- because a client sees a Service host only with a grant to the host's own tag
+-- (TIN-4686). That half opens nothing: a proxy listens on Service addresses
+-- only, and 443 on its own address refuses (read from sting 2026-12-27).
+-- Pinned by tests/test_policy_contract.py.
 --
 -- tag:mail-standby-mx, the second inbound Postfix in the honey cluster
 -- (Linear TIN-2632, TIN-5125 5a91030a row 4 and cf9bb418 row 3). One row:
@@ -486,8 +494,6 @@ let grants
       , G.net [ C.tag.gcp_cold ] [ "tinyland-honey" ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
-      , G.net [ C.tag.mx_relay ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
-      , G.net [ C.tag.mx_relay ] [ C.tag.gftb_db ] [ "tcp:5432" ]
       , G.net
           [ C.tag.etcd_voter ]
           [ "192.168.70.10/32", "192.168.70.11/32", "192.168.70.12/32" ]
@@ -507,6 +513,10 @@ let grants
           [ C.tag.etcd_voter ]
           [ "tcp:2379", "tcp:2380", "tcp:10250", "udp:8472" ]
       , G.net [ C.tag.mx_relay ] [ "tinyland-loki-push" ] [ "tcp:443" ]
+      , G.net
+          [ C.tag.mx_relay ]
+          [ C.service.home_health, C.tag.pg_apps ]
+          [ "tcp:443" ]
       , G.net [ "tinyland-neo" ] [ C.tag.sip_relay ] [ "tcp:22" ]
       , G.net [ "tinyland-sting" ] [ C.tag.sip_relay ] [ "tcp:22" ]
       , G.net
