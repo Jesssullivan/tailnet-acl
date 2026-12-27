@@ -105,6 +105,10 @@ let service =
       , o11y_otlp = "svc:o11y-otlp"
       , o11y_grafana = "svc:o11y-grafana"
       , tubebrain_preview = "svc:tubebrain-preview"
+      , developer_identity_keycloak_ha = "svc:developer-identity-keycloak-ha"
+      , gftb_member_db_ha = "svc:gftb-member-db-ha"
+      , gftb_keycloak_db_ha = "svc:gftb-keycloak-db-ha"
+      , mi_portal_db_ha = "svc:mi-portal-db-ha"
       }
 
 let host =
