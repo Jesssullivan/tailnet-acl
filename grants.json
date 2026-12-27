@@ -166,6 +166,10 @@
 	"dst": ["tinyland-loki-push"],
 	"ip": ["tcp:443"]
 }, {
+	"src": ["tag:mx-relay"],
+	"dst": ["svc:home-health", "tag:pg-apps"],
+	"ip": ["tcp:443"]
+}, {
 	"src": ["tinyland-neo"],
 	"dst": ["tag:sip-relay"],
 	"ip": ["tcp:22"]

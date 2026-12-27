@@ -388,6 +388,9 @@ class PolicyContractTest(unittest.TestCase):
         {"src": ["tag:mx-relay"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
         {"src": ["tag:mx-relay"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
         {"src": ["tag:mx-relay"], "dst": ["tinyland-loki-push"], "ip": ["tcp:443"]},
+        # Linear TIN-5125: the promotion witness on relay-1 reads home's own
+        # health document, on ProxyGroup `apps`.
+        {"src": ["tag:mx-relay"], "dst": ["svc:home-health", "tag:pg-apps"], "ip": ["tcp:443"]},
     ]
     EXPORTER_EGRESS_GRANT = {
         "src": ["tag:k8s-egress-nodeexporter"],
@@ -501,12 +504,12 @@ class PolicyContractTest(unittest.TestCase):
         # The loki-push alias is reached only by the relay shipper row.
         self.assertEqual(
             [row for row in self.policy["grants"] if "tinyland-loki-push" in row["dst"]],
-            [self.MX_RELAY_GRANTS[-1]],
+            [{"src": [tag], "dst": ["tinyland-loki-push"], "ip": ["tcp:443"]}],
         )
         for row in self.policy["acls"]:
             self.assertFalse(any(d.startswith("tinyland-loki-push:") for d in row["dst"]), row)
 
-    def test_mx_relay_reaches_only_honey_25_465_and_loki_push_443(self) -> None:
+    def test_mx_relay_reaches_only_its_named_services(self) -> None:
         # Every rule that would apply to relay-1 as a source after the retag:
         # its tag, its alias, an address range holding it, or a universal
         # source. Policy is additive, so this set is its whole reach.
@@ -532,6 +535,8 @@ class PolicyContractTest(unittest.TestCase):
                 ("tag:mi-portal-db", "tcp:5432"),
                 ("tag:gftb-db", "tcp:5432"),
                 ("tinyland-loki-push", "tcp:443"),
+                ("svc:home-health", "tcp:443"),
+                ("tag:pg-apps", "tcp:443"),
             },
         )
         # So no other honey port (22, 6443, 9345, 10250, ...), and nothing on
@@ -1249,12 +1254,16 @@ class PolicyContractTest(unittest.TestCase):
     # Services named here, starting with the svc:tubebrain-preview pilot.
     # Each svc grant has a device twin to tag:pg-apps on the same port with
     # the same sources (the TIN-4686 neo probe, see the o11y twins above).
-    PG_APPS_SERVICES = ("svc:tubebrain-preview",)
+    # svc:home-health has one reader, relay-1 (TIN-5125), and its twin is in
+    # the same row. No twin gives a reader another Service: a tag destination
+    # is the tagged devices' own addresses, and no proxy listens there.
+    PG_APPS_SERVICES = ("svc:tubebrain-preview", "svc:home-health")
     PG_APPS_READERS = [
         "group:dollhouse-admins", "group:dollhouse-users", "tag:dev",
         "tag:dollhouse", "tag:k8s", "tag:k8s-operator",
     ]
     PG_APPS_GRANTS = [
+        {"src": ["tag:mx-relay"], "dst": ["svc:home-health", "tag:pg-apps"], "ip": ["tcp:443"]},
         {"src": PG_APPS_READERS, "dst": ["svc:tubebrain-preview"], "ip": ["tcp:443"]},
         {"src": PG_APPS_READERS, "dst": ["tag:pg-apps"], "ip": ["tcp:443"]},
     ]
@@ -1791,6 +1800,7 @@ class PolicyContractTest(unittest.TestCase):
                 self.MAIL_STANDBY_MX_POLICY_TEST,
                 self.OFFSITE_LMTP_POLICY_TEST,
                 self.WITNESS_DB_POLICY_TEST,
+                self.WITNESS_HEALTH_POLICY_TEST,
                 self.HONEY_SEEN_POLICY_TEST,
                 *FOUNDER_POLICY_TESTS,
             ],
@@ -2887,6 +2897,12 @@ class PolicyContractTest(unittest.TestCase):
             "tag:gftb-db:22", "tag:gftb-db:9187",
             "tinyland-honey:5432", "tinyland-bumble:5432", "tinyland-sting:5432",
         ],
+    }
+    WITNESS_HEALTH_POLICY_TEST = {
+        "src": "tag:mx-relay",
+        "proto": "tcp",
+        "accept": ["tag:pg-apps:443"],
+        "deny": ["tag:pg-apps:22", "tag:pg-apps:80", "tag:pg-apps:5432", "tag:pg-apps:8080"],
     }
     HONEY_SEEN_POLICY_TEST = {
         "src": "tag:gcp-cold",
