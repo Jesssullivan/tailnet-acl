@@ -117,16 +117,18 @@
 --     blahaj-dr standby joins under the one tag.
 --
 -- tag:mi-portal-db, the mi-portal Postgres on honey (Linear TIN-3057,
--- ruling R-DR-20261205B). One row: the blahaj-dr standby, tag:gcp-cold,
--- reaches it on tcp 5432 for streaming replication. No other source
--- reaches it. Nothing names the tag as a source, so the device has no
+-- ruling R-DR-20261205B). Two rows on tcp 5432: the blahaj-dr standby,
+-- tag:gcp-cold, for streaming replication, and relay-1, tag:mx-relay, for
+-- the promotion witness (TIN-5125). The witness sends a Postgres SSLRequest
+-- every 30 seconds with no credentials and opens no session (blahaj
+-- ansible/roles/promotion_vote). No other source reaches it. Nothing names the tag as a source, so the device has no
 -- outbound tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover
 -- or host alias. Pinned by tests/test_policy_contract.py.
 --
 -- tag:gftb-db, the GFTB member and Keycloak Postgres on honey (Linear
--- TIN-3847, TIN-5125 bf660737). One row: the blahaj-dr standbys, tag:gcp-cold,
--- reach them on tcp 5432 for streaming replication. No other source reaches
--- them. Nothing names the tag as a source, so the devices have no outbound
+-- TIN-3847, TIN-5125 bf660737). Two rows on tcp 5432, as for
+-- tag:mi-portal-db: the blahaj-dr standbys and the relay-1 witness. No other
+-- source reaches them. Nothing names the tag as a source, so the devices have no outbound
 -- tailnet reach. The tag has no SSH rule, nodeAttr, autoApprover or host
 -- alias. Pinned by tests/test_policy_contract.py.
 --
@@ -484,6 +486,8 @@ let grants
       , G.net [ C.tag.gcp_cold ] [ "tinyland-honey" ] [ "tcp:25" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
       , G.net [ C.tag.gcp_cold ] [ C.tag.gftb_db ] [ "tcp:5432" ]
+      , G.net [ C.tag.mx_relay ] [ C.tag.mi_portal_db ] [ "tcp:5432" ]
+      , G.net [ C.tag.mx_relay ] [ C.tag.gftb_db ] [ "tcp:5432" ]
       , G.net
           [ C.tag.etcd_voter ]
           [ "192.168.70.10/32", "192.168.70.11/32", "192.168.70.12/32" ]

@@ -383,6 +383,10 @@ class PolicyContractTest(unittest.TestCase):
         # Linear TIN-5125 (offsite LMTP trial, TIN-9358): relay-1 reaches the
         # mail standby's one tailnet address on tcp 10024 only.
         {"src": ["tag:mx-relay"], "dst": ["tinyland-blahaj-dr-mail"], "ip": ["tcp:10024"]},
+        # Linear TIN-5125: the promotion witness on relay-1 asks each database
+        # for an SSLRequest answer, with no credentials.
+        {"src": ["tag:mx-relay"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
+        {"src": ["tag:mx-relay"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
         {"src": ["tag:mx-relay"], "dst": ["tinyland-loki-push"], "ip": ["tcp:443"]},
     ]
     EXPORTER_EGRESS_GRANT = {
@@ -525,6 +529,8 @@ class PolicyContractTest(unittest.TestCase):
                 ("tag:gcp-cold", "tcp:587"),
                 ("tag:mail-standby-mx", "tcp:25"),
                 ("tinyland-blahaj-dr-mail", "tcp:10024"),
+                ("tag:mi-portal-db", "tcp:5432"),
+                ("tag:gftb-db", "tcp:5432"),
                 ("tinyland-loki-push", "tcp:443"),
             },
         )
@@ -1784,6 +1790,7 @@ class PolicyContractTest(unittest.TestCase):
                 self.GF_POOL_CELL_EGRESS_POLICY_TEST,
                 self.MAIL_STANDBY_MX_POLICY_TEST,
                 self.OFFSITE_LMTP_POLICY_TEST,
+                self.WITNESS_DB_POLICY_TEST,
                 self.HONEY_SEEN_POLICY_TEST,
                 *FOUNDER_POLICY_TESTS,
             ],
@@ -2668,11 +2675,13 @@ class PolicyContractTest(unittest.TestCase):
 
     # tag:mi-portal-db, the mi-portal Postgres Service the honey Tailscale
     # operator exposes on tcp 5432 (Linear TIN-3057, ruling R-DR-20261205B,
-    # TIN-5125 d077ddf9). One grant in, from the blahaj-dr standby, nothing
-    # out. It holds finance data, so no seat, group or user reaches it.
+    # TIN-5125 d077ddf9). Two grants in, the blahaj-dr standby and the relay-1
+    # witness (TIN-5125), nothing out. It holds finance data, so no seat,
+    # group or user reaches it.
     MI_PORTAL_DB = "tag:mi-portal-db"
     MI_PORTAL_DB_GRANTS = [
         {"src": ["tag:gcp-cold"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
+        {"src": ["tag:mx-relay"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
     ]
 
     def _names_mi_portal_db(self, endpoint: str) -> bool:
@@ -2687,7 +2696,7 @@ class PolicyContractTest(unittest.TestCase):
         self.assertFalse([tag for tag, who in owners.items() if self.MI_PORTAL_DB in who])
         self.assertNotIn(self.MI_PORTAL_DB, self.policy["hosts"])
 
-    def test_mi_portal_db_inbound_is_exactly_the_standby(self) -> None:
+    def test_mi_portal_db_inbound_is_exactly_the_standby_and_the_witness(self) -> None:
         self.assertEqual(
             [row for row in self.policy["grants"] if any(self._names_mi_portal_db(d) for d in row["dst"])],
             self.MI_PORTAL_DB_GRANTS,
@@ -2704,11 +2713,13 @@ class PolicyContractTest(unittest.TestCase):
 
     # tag:gftb-db, the GFTB member and Keycloak Postgres Services the honey
     # Tailscale operator exposes on tcp 5432 (Linear TIN-3847, TIN-5125
-    # bf660737). One grant in, from the blahaj-dr standbys, nothing out. They
-    # hold member and identity data, so no seat, group or user reaches them.
+    # bf660737). Two grants in, the blahaj-dr standbys and the relay-1 witness
+    # (TIN-5125), nothing out. They hold member and identity data, so no
+    # seat, group or user reaches them.
     GFTB_DB = "tag:gftb-db"
     GFTB_DB_GRANTS = [
         {"src": ["tag:gcp-cold"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
+        {"src": ["tag:mx-relay"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
     ]
 
     def _names_gftb_db(self, endpoint: str) -> bool:
@@ -2723,7 +2734,7 @@ class PolicyContractTest(unittest.TestCase):
         self.assertFalse([tag for tag, who in owners.items() if self.GFTB_DB in who])
         self.assertNotIn(self.GFTB_DB, self.policy["hosts"])
 
-    def test_gftb_db_inbound_is_exactly_the_standbys(self) -> None:
+    def test_gftb_db_inbound_is_exactly_the_standbys_and_the_witness(self) -> None:
         self.assertEqual(
             [row for row in self.policy["grants"] if any(self._names_gftb_db(d) for d in row["dst"])],
             self.GFTB_DB_GRANTS,
@@ -2865,6 +2876,16 @@ class PolicyContractTest(unittest.TestCase):
             "tinyland-blahaj-dr-mail:10025",
             "tag:mi-portal-db:10024", "tag:gftb-db:10024",
             "tag:mail-standby-mx:10024", "tinyland-honey:10024",
+        ],
+    }
+    WITNESS_DB_POLICY_TEST = {
+        "src": "tag:mx-relay",
+        "proto": "tcp",
+        "accept": ["tag:mi-portal-db:5432", "tag:gftb-db:5432"],
+        "deny": [
+            "tag:mi-portal-db:22", "tag:mi-portal-db:9187",
+            "tag:gftb-db:22", "tag:gftb-db:9187",
+            "tinyland-honey:5432", "tinyland-bumble:5432", "tinyland-sting:5432",
         ],
     }
     HONEY_SEEN_POLICY_TEST = {
