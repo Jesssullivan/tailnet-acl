@@ -74,6 +74,36 @@ limits. Main is the executable trust boundary, so executable or trust changes
 must receive independent source review before merging. This source does not
 change branch protection or add a new required check automatically.
 
+### The event policy that lets it start
+
+Since December 2, 2026 GitHub blocks `pull_request_target` in public
+repositories, unless an Actions event policy of the repository allows it
+([changelog](https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)).
+A blocked run ends in `startup_failure` with no job and no log. Here the last
+run that worked is of November 30, 2026, and every run from December 5 is
+blocked. The repository has no event policy (read December 27, 2026). So no
+candidate since then had Tailscale's own validation before its merge. The
+writer still validates after the merge and refuses a bad policy.
+
+The workflow is the shape GitHub's page asks for: it runs main's code only and
+reads the pull request as data. It cannot move to `pull_request`. That event
+runs the workflow file of the pull request, and the reader identity trusts only
+`pull_request_target` with the workflow ref on main.
+
+[actions-event-policy.json](../config/actions-event-policy.json) allows that one
+event for that one file. It is a repository setting, so merging the file changes
+nothing. The owner creates it once:
+
+```bash
+gh api -X POST repos/Jesssullivan/tailnet-acl/actions/policies --input config/actions-event-policy.json
+gh api repos/Jesssullivan/tailnet-acl/actions/policies
+```
+
+The same setting by hand: Settings, Actions, Policies. Then close and reopen a
+pull request from a branch of this repository. "Validate against live ACL" must
+run and pass. To undo, delete the policy by the id that the second command
+prints.
+
 ## Memory-only exchange
 
 `scripts/github_oidc.py` verifies platform context, requests a GitHub JWT for

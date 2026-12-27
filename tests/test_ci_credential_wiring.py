@@ -178,6 +178,18 @@ class WorkflowScopeTest(unittest.TestCase):
             self.assertIn(clause, text)
         self.assertLess(text.index("    if:"), text.index("      id-token: write"))
 
+    def test_event_policy_allows_one_event_for_the_trusted_validator_only(self):
+        """GitHub blocks pull_request_target in public repositories unless a policy allows it."""
+        policy = json.loads((REPO_ROOT / "config/actions-event-policy.json").read_text())
+        workflows = REPO_ROOT / ".github/workflows"
+        users = [f".github/workflows/{path.name}" for path in sorted(workflows.iterdir())
+                 if re.search(r"(?m)^\s*pull_request_target:", path.read_text())]
+        self.assertEqual(users, [".github/workflows/policy-validate.yml"])
+        self.assertEqual(policy["conditions"], {"workflow_path": {"include": users, "exclude": []}})
+        self.assertEqual(policy["rules"], [{"type": "restrict_action_events",
+                                            "parameters": {"allowed_events": ["pull_request_target"]}}])
+        self.assertEqual(policy["enforcement"], "active")
+
 
 if __name__ == "__main__":
     unittest.main()
