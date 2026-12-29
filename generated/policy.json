@@ -1755,6 +1755,18 @@
 		},
 		{
 			"src": [
+				"tinyland-honey"
+			],
+			"dst": [
+				"tag:k8s"
+			],
+			"ip": [
+				"tcp:7881",
+				"udp:50000-50031"
+			]
+		},
+		{
+			"src": [
 				"group:dollhouse-admins",
 				"tinyland-neo",
 				"tinyland-sting",
@@ -3991,6 +4003,75 @@
 			"deny": [
 				"tag:sip-relay:22",
 				"tag:sip-relay:9100"
+			]
+		},
+		{
+			"src": "tinyland-honey",
+			"proto": "tcp",
+			"accept": [
+				"tag:k8s:7881"
+			],
+			"deny": [
+				"tinyland-loki-push:22",
+				"tinyland-loki-push:7880",
+				"tinyland-loki-push:8080",
+				"tinyland-loki-push:50000",
+				"tinyland-loki-push:50032"
+			]
+		},
+		{
+			"src": "tinyland-honey",
+			"proto": "udp",
+			"accept": [
+				"tag:k8s:50000",
+				"tag:k8s:50031"
+			],
+			"deny": [
+				"tinyland-loki-push:7881",
+				"tinyland-loki-push:49999",
+				"tinyland-loki-push:50032"
+			]
+		},
+		{
+			"src": "tinyland-bumble",
+			"proto": "tcp",
+			"accept": [
+				"tag:k8s:443"
+			],
+			"deny": [
+				"tinyland-loki-push:7881"
+			]
+		},
+		{
+			"src": "tinyland-bumble",
+			"proto": "udp",
+			"accept": [
+				"tag:k8s:443"
+			],
+			"deny": [
+				"tinyland-loki-push:50000",
+				"tinyland-loki-push:50031"
+			]
+		},
+		{
+			"src": "tag:dollhouse",
+			"proto": "tcp",
+			"accept": [
+				"tag:k8s:443"
+			],
+			"deny": [
+				"tinyland-loki-push:7881"
+			]
+		},
+		{
+			"src": "tag:dollhouse",
+			"proto": "udp",
+			"accept": [
+				"tag:k8s:443"
+			],
+			"deny": [
+				"tinyland-loki-push:50000",
+				"tinyland-loki-push:50031"
 			]
 		},
 		{

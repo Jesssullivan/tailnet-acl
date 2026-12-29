@@ -169,6 +169,18 @@
 -- deny lists exist because every row carries a non-empty deny. They repeat
 -- flows that the tag:sip-relay rows already deny.
 --
+-- LiveKit media from honey (Linear TIN-7394). A row tests one protocol, so
+-- each source has a tcp row and a udp row. Honey reaches tag:k8s on tcp 7881
+-- and on udp 50000 and 50031, the two ends of the range. It does not reach
+-- tcp 22, 7880, 8080, 50000 or 50032. It does not reach udp 7881, 49999 or
+-- 50032. Bumble and tag:dollhouse do not reach tcp 7881 or udp 50000 and
+-- 50031. The denials name tinyland-loki-push, a tag:k8s device outside
+-- tag:dollhouse. A tag:k8s denial would resolve to sting too, which carries
+-- both tags, and the dollhouse mesh admits every port there. The same mesh
+-- may satisfy the honey accepts through sting, so
+-- tests/test_policy_contract.py proves the grant on a device that carries
+-- tag:k8s alone.
+--
 -- tag:cade-memory-writer, the Cade memory writer's Tailscale Ingress (Linear
 -- TIN-7697). sting, neo, yoga and honey reach it on 443 and not on 80, 22 or
 -- 8080. Both of Jess's identities, tag:dev, tag:dollhouse, tag:k8s,
@@ -320,6 +332,25 @@ let mailStandbyMxDeny =
       , "${C.tag.mail_standby_mx}:587"
       , "${C.tag.mail_standby_mx}:993"
       ]
+
+let livekitMediaTcpDeny =
+      [ "tinyland-loki-push:22"
+      , "tinyland-loki-push:7880"
+      , "tinyland-loki-push:8080"
+      , "tinyland-loki-push:50000"
+      , "tinyland-loki-push:50032"
+      ]
+
+let livekitMediaUdpDeny =
+      [ "tinyland-loki-push:7881"
+      , "tinyland-loki-push:49999"
+      , "tinyland-loki-push:50032"
+      ]
+
+let livekitMediaOtherTcpDeny = [ "tinyland-loki-push:7881" ]
+
+let livekitMediaOtherUdpDeny =
+      [ "tinyland-loki-push:50000", "tinyland-loki-push:50031" ]
 
 let sshUsers = [ "root", "jess", "jsullivan2", "admin" ]
 
@@ -1251,6 +1282,36 @@ let tests
         , proto = "tcp"
         , accept = [ "${C.tag.k8s}:443" ]
         , deny = sipRelayDeny
+        }
+      , { src = "tinyland-honey"
+        , proto = "tcp"
+        , accept = [ "${C.tag.k8s}:7881" ]
+        , deny = livekitMediaTcpDeny
+        }
+      , { src = "tinyland-honey"
+        , proto = "udp"
+        , accept = [ "${C.tag.k8s}:50000", "${C.tag.k8s}:50031" ]
+        , deny = livekitMediaUdpDeny
+        }
+      , { src = "tinyland-bumble"
+        , proto = "tcp"
+        , accept = [ "${C.tag.k8s}:443" ]
+        , deny = livekitMediaOtherTcpDeny
+        }
+      , { src = "tinyland-bumble"
+        , proto = "udp"
+        , accept = [ "${C.tag.k8s}:443" ]
+        , deny = livekitMediaOtherUdpDeny
+        }
+      , { src = C.tag.dollhouse
+        , proto = "tcp"
+        , accept = [ "${C.tag.k8s}:443" ]
+        , deny = livekitMediaOtherTcpDeny
+        }
+      , { src = C.tag.dollhouse
+        , proto = "udp"
+        , accept = [ "${C.tag.k8s}:443" ]
+        , deny = livekitMediaOtherUdpDeny
         }
       , { src = "tinyland-sting"
         , proto = "tcp"

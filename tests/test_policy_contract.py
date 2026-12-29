@@ -253,6 +253,114 @@ class PolicyContractTest(unittest.TestCase):
          "deny": ["tag:sip-relay:22", "tag:sip-relay:9100"]},
     ]
 
+    # LiveKit media from honey (Linear TIN-7394). One grant, honey alone to
+    # tag:k8s on tcp:7881 and udp:50000-50031. The denials name
+    # tinyland-loki-push, a tag:k8s device outside tag:dollhouse, because
+    # sting carries both tags and the dollhouse mesh admits every port on it.
+    LIVEKIT_MEDIA_GRANT = {
+        "src": ["tinyland-honey"],
+        "dst": ["tag:k8s"],
+        "ip": ["tcp:7881", "udp:50000-50031"],
+    }
+    LIVEKIT_MEDIA_POLICY_TESTS = [
+        {"src": "tinyland-honey", "proto": "tcp", "accept": ["tag:k8s:7881"],
+         "deny": ["tinyland-loki-push:22", "tinyland-loki-push:7880", "tinyland-loki-push:8080",
+                  "tinyland-loki-push:50000", "tinyland-loki-push:50032"]},
+        {"src": "tinyland-honey", "proto": "udp", "accept": ["tag:k8s:50000", "tag:k8s:50031"],
+         "deny": ["tinyland-loki-push:7881", "tinyland-loki-push:49999", "tinyland-loki-push:50032"]},
+        {"src": "tinyland-bumble", "proto": "tcp", "accept": ["tag:k8s:443"],
+         "deny": ["tinyland-loki-push:7881"]},
+        {"src": "tinyland-bumble", "proto": "udp", "accept": ["tag:k8s:443"],
+         "deny": ["tinyland-loki-push:50000", "tinyland-loki-push:50031"]},
+        {"src": "tag:dollhouse", "proto": "tcp", "accept": ["tag:k8s:443"],
+         "deny": ["tinyland-loki-push:7881"]},
+        {"src": "tag:dollhouse", "proto": "udp", "accept": ["tag:k8s:443"],
+         "deny": ["tinyland-loki-push:50000", "tinyland-loki-push:50031"]},
+    ]
+    # The names each device answers to, from the tags this repository states:
+    # policy.dhall gives honey tag:subnet-router, and bumble carries
+    # tag:dollhouse only.
+    LIVEKIT_MEDIA_NAMES = {
+        "tinyland-honey": {"tinyland-honey", "tag:dollhouse", "tag:subnet-router"},
+        "tinyland-bumble": {"tinyland-bumble", "tag:dollhouse"},
+        "tag:dollhouse": {"tag:dollhouse"},
+        "tinyland-loki-push": {"tinyland-loki-push", "tag:k8s"},
+        "tag:k8s": {"tag:k8s"},
+    }
+
+    def _livekit_selects(self, selector: str, device: str) -> bool:
+        """True when a rule's src or dst selector, with no port, covers the device."""
+        names = self.LIVEKIT_MEDIA_NAMES[device]
+        if selector in names or selector in ("*", "autogroup:tagged", "autogroup:danger-all"):
+            return True
+        hosts = self.policy["hosts"]
+        try:
+            net = ipaddress.ip_network(hosts.get(selector, selector), strict=False)
+        except ValueError:
+            return False  # another tag, group, autogroup, user or service
+        return any(ipaddress.ip_address(hosts[n]) in net for n in names if n in hosts)
+
+    def _livekit_open(self, src: str, dst: str) -> set:
+        """Every (protocol, first port, last port) the rules open from src to dst."""
+        def span(ports: str) -> tuple:
+            if ports == "*":
+                return 0, 65535
+            first, _, last = ports.partition("-")
+            return int(first), int(last or first)
+
+        opened = set()
+        for row in self.policy["acls"]:
+            if any(self._livekit_selects(s, src) for s in row["src"]):
+                for entry in row["dst"]:
+                    host, _, ports = entry.rpartition(":")
+                    if self._livekit_selects(host, dst):
+                        for proto in [row["proto"]] if "proto" in row else ["tcp", "udp"]:
+                            for part in ports.split(","):
+                                opened.add((proto, *span(part)))
+        for row in self.policy["grants"]:
+            if any(self._livekit_selects(s, src) for s in row["src"]) and any(
+                self._livekit_selects(d, dst) for d in row["dst"]
+            ):
+                for entry in row.get("ip", []):
+                    proto, _, ports = entry.rpartition(":")
+                    for name in [proto] if proto else ["tcp", "udp"]:
+                        opened.add((name, *span(ports)))
+        return opened
+
+    def test_livekit_media_is_the_only_grant_to_tag_k8s(self) -> None:
+        self.assertEqual(
+            [r for r in self.policy["grants"] if any(self._names_tag("tag:k8s", d) for d in r["dst"])],
+            [self.LIVEKIT_MEDIA_GRANT],
+        )
+
+    def test_livekit_media_opens_two_port_sets_and_for_honey_alone(self) -> None:
+        # On a device that carries tag:k8s alone, honey has what every
+        # tag:dollhouse device has, plus the media ports. Bumble has no more
+        # than tag:dollhouse, which reaches none of them.
+        mesh = self._livekit_open("tag:dollhouse", "tag:k8s")
+        self.assertIn(("tcp", 443, 443), mesh)
+        self.assertEqual(
+            self._livekit_open("tinyland-honey", "tag:k8s") - mesh,
+            {("tcp", 7881, 7881), ("udp", 50000, 50031)},
+        )
+        self.assertEqual(self._livekit_open("tinyland-bumble", "tag:k8s"), mesh)
+        for _, first, last in mesh:
+            self.assertFalse(first <= 7881 <= last or (first <= 50031 and last >= 50000))
+
+    def test_livekit_media_policy_tests_hold_on_a_device_outside_the_mesh(self) -> None:
+        # Tailscale runs the policy tests against the live devices. This runs
+        # the same rows over the compiled rules, each protocol on its own.
+        for entry in self.LIVEKIT_MEDIA_POLICY_TESTS:
+            self.assertIn(entry, self.policy["tests"])
+            for verdict in ("accept", "deny"):
+                for target in entry[verdict]:
+                    host, _, port = target.rpartition(":")
+                    reached = any(
+                        proto == entry["proto"] and first <= int(port) <= last
+                        for proto, first, last in self._livekit_open(entry["src"], host)
+                    )
+                    self.assertEqual(reached, verdict == "accept", (entry["src"], entry["proto"], target))
+
     # tag:cade-memory-writer (Linear TIN-7697): the Tailscale Ingress device of
     # the Cade memory writer. The honey operator mints it with this tag alone.
     # One grant on tcp:443 names the four sender hosts by alias. The writer
@@ -1786,6 +1894,7 @@ class PolicyContractTest(unittest.TestCase):
                 *self.STAGE_EDGE_POLICY_TESTS,
                 *self.MURMUR_RECEIVER_POLICY_TESTS,
                 *self.NODE_EDGE_POLICY_TESTS,
+                *self.LIVEKIT_MEDIA_POLICY_TESTS,
                 *self.CADE_MEMORY_WRITER_POLICY_TESTS,
                 self.GF_POOL_CELL_EGRESS_POLICY_TEST,
                 self.MAIL_STANDBY_MX_POLICY_TEST,

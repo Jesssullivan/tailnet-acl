@@ -307,6 +307,22 @@
 -- Policy cannot tell a pod from the node, so no narrower source exists
 -- without a new tag. Narrowing pods is node firewall work, not this file.
 --
+-- LiveKit media from honey (Linear TIN-7394). A LiveKit client on honey
+-- opens its signalling on tag:k8s:443, which tag:dollhouse already may
+-- reach. Its media had no path. One row after the honey and bumble row:
+-- honey alone reaches tag:k8s on tcp:7881 and udp:50000-50031, the media
+-- server's ports, and nothing else. It is the only grant to tag:k8s.
+--   * The source is honey's one address by host alias. tag:dollhouse would
+--     admit every dollhouse device. As in the row above, every process and
+--     every pod on honey sends from that address, so all of them gain it.
+--   * The destination is every device that carries tag:k8s, not the media
+--     proxy alone. An operator-made proxy forwards only the ports of its
+--     own Service, so the row opens nothing on a proxy without these ports.
+--   * The alias is an IPv4 literal, so the client must reach the proxy over
+--     IPv4.
+-- Pinned by tests/test_policy_contract.py and by policy tests in
+-- fragments/tests.dhall.
+--
 -- tag:stage-edge, the tailnet-only staging site stage.xoxd.ai, one
 -- operator-exposed Kubernetes Service (Linear TIN-8604). One row:
 -- group:dollhouse-admins, neo, sting and petting-zoo-mini reach it on
@@ -681,6 +697,10 @@ let grants
           [ "tinyland-honey", "tinyland-bumble" ]
           [ C.tag.gf_developer ]
           [ "tcp:443" ]
+      , G.net
+          [ "tinyland-honey" ]
+          [ C.tag.k8s ]
+          [ "tcp:7881", "udp:50000-50031" ]
       , G.net
           [ C.group.dollhouse_admins
           , "tinyland-neo"
