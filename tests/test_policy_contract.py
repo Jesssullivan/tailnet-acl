@@ -1792,6 +1792,7 @@ class PolicyContractTest(unittest.TestCase):
                 self.OFFSITE_LMTP_POLICY_TEST,
                 self.WITNESS_DB_POLICY_TEST,
                 self.HONEY_SEEN_POLICY_TEST,
+                *self.WAY_HOME_POLICY_TESTS,
                 *FOUNDER_POLICY_TESTS,
             ],
         )
@@ -2676,8 +2677,8 @@ class PolicyContractTest(unittest.TestCase):
     # tag:mi-portal-db, the mi-portal Postgres Service the honey Tailscale
     # operator exposes on tcp 5432 (Linear TIN-3057, ruling R-DR-20261205B,
     # TIN-5125 d077ddf9). Two grants in, the blahaj-dr standby and the relay-1
-    # witness (TIN-5125), nothing out. It holds finance data, so no seat,
-    # group or user reaches it.
+    # witness (TIN-5125), and one out, back to the standby. It holds finance
+    # data, so no seat, group or user reaches it.
     MI_PORTAL_DB = "tag:mi-portal-db"
     MI_PORTAL_DB_GRANTS = [
         {"src": ["tag:gcp-cold"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
@@ -2706,16 +2707,22 @@ class PolicyContractTest(unittest.TestCase):
         for rule in self.policy["ssh"]:
             self.assertFalse(any(self._names_mi_portal_db(d) for d in rule["dst"]), rule)
 
-    def test_mi_portal_db_is_never_a_source(self) -> None:
-        for surface in ("acls", "grants", "ssh"):
+    def test_mi_portal_db_outbound_is_exactly_the_way_home(self) -> None:
+        # Linear TIN-5125: after a takeover honey streams back from the
+        # blahaj-dr copy, on tcp 5432 and nothing else.
+        self.assertEqual(
+            [row for row in self.policy["grants"] if any(self._names_mi_portal_db(s) for s in row["src"])],
+            [{"src": [self.MI_PORTAL_DB], "dst": ["tag:gcp-cold"], "ip": ["tcp:5432"]}],
+        )
+        for surface in ("acls", "ssh"):
             for rule in self.policy[surface]:
                 self.assertFalse(any(self._names_mi_portal_db(s) for s in rule["src"]), rule)
 
     # tag:gftb-db, the GFTB member and Keycloak Postgres Services the honey
     # Tailscale operator exposes on tcp 5432 (Linear TIN-3847, TIN-5125
     # bf660737). Two grants in, the blahaj-dr standbys and the relay-1 witness
-    # (TIN-5125), nothing out. They hold member and identity data, so no
-    # seat, group or user reaches them.
+    # (TIN-5125), and one out, back to the standbys. They hold member and
+    # identity data, so no seat, group or user reaches them.
     GFTB_DB = "tag:gftb-db"
     GFTB_DB_GRANTS = [
         {"src": ["tag:gcp-cold"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
@@ -2744,8 +2751,14 @@ class PolicyContractTest(unittest.TestCase):
         for rule in self.policy["ssh"]:
             self.assertFalse(any(self._names_gftb_db(d) for d in rule["dst"]), rule)
 
-    def test_gftb_db_is_never_a_source(self) -> None:
-        for surface in ("acls", "grants", "ssh"):
+    def test_gftb_db_outbound_is_exactly_the_way_home(self) -> None:
+        # Linear TIN-5125: after a takeover honey streams back from the
+        # blahaj-dr copy, on tcp 5432 and nothing else.
+        self.assertEqual(
+            [row for row in self.policy["grants"] if any(self._names_gftb_db(s) for s in row["src"])],
+            [{"src": [self.GFTB_DB], "dst": ["tag:gcp-cold"], "ip": ["tcp:5432"]}],
+        )
+        for surface in ("acls", "ssh"):
             for rule in self.policy[surface]:
                 self.assertFalse(any(self._names_gftb_db(s) for s in rule["src"]), rule)
 
@@ -2899,6 +2912,23 @@ class PolicyContractTest(unittest.TestCase):
             "tinyland-bumble:25", "tinyland-sting:25",
         ],
     }
+
+    # The way home (Linear TIN-5125): each honey database tag to the blahaj-dr
+    # copies on tcp 5432, and to nothing else.
+    WAY_HOME_POLICY_TESTS = [
+        {
+            "src": src,
+            "proto": "tcp",
+            "accept": ["tag:gcp-cold:5432"],
+            "deny": [
+                "tag:gcp-cold:22", "tag:gcp-cold:25", "tag:gcp-cold:587",
+                "tag:gcp-cold:993", "tag:gcp-cold:10024", "tag:gcp-cold:10025",
+                "tag:mi-portal-db:5432", "tag:gftb-db:5432", "tag:mx-relay:25",
+                "tinyland-honey:22", "tinyland-honey:5432", "tinyland-honey:6443",
+            ],
+        }
+        for src in ("tag:mi-portal-db", "tag:gftb-db")
+    ]
 
     def test_offsite_lmtp_is_the_only_row_to_the_mail_standby_address(self) -> None:
         net = ipaddress.ip_network("100.85.63.111/32")
