@@ -5,11 +5,11 @@ federated identities. Both retain the existing `production` environment;
 its protection rules are unchanged. This source does not create an identity,
 set an Actions variable, delete or rotate a credential, or apply an ACL.
 
-| Lane | Trusted workflow/event | Scopes | Production variables |
+| Lane | Trusted workflow/event | Scopes | Variables and where they are set |
 | --- | --- | --- | --- |
-| Reader | `policy-validate.yml`, `pull_request_target` targeting main | `policy_file:read`, `devices:posture_attributes:read`, `devices:core:read` | `TS_POLICY_READER_CLIENT_ID`, `TS_POLICY_READER_AUDIENCE` |
-| Writer | `cd.yml`, push to main | `policy_file`, `devices:posture_attributes`, `devices:core:read` | `TS_POLICY_WRITER_CLIENT_ID`, `TS_POLICY_WRITER_AUDIENCE` |
-| Auditor | `route-audit.yml`, schedule on main | `devices:core:read` | `TS_POLICY_AUDITOR_CLIENT_ID`, `TS_POLICY_AUDITOR_AUDIENCE` |
+| Reader | `policy-validate.yml`, `pull_request_target` targeting main | `policy_file:read`, `devices:posture_attributes:read`, `devices:core:read` | `production`: `TS_POLICY_READER_CLIENT_ID`, `TS_POLICY_READER_AUDIENCE` |
+| Writer | `cd.yml`, push to main | `policy_file`, `devices:posture_attributes`, `devices:core:read` | `production`: `TS_POLICY_WRITER_CLIENT_ID`, `TS_POLICY_WRITER_AUDIENCE` |
+| Auditor | `route-audit.yml`, schedule on main | `devices:core:read` | Repository: `TS_POLICY_AUDITOR_CLIENT_ID`. Repository or `production`: `TS_POLICY_AUDITOR_AUDIENCE` |
 
 Client IDs and audiences are nonsecret variables. No Tailscale credential is
 mapped from `secrets` into either workflow. The CI driver uses OIDC exclusively;
