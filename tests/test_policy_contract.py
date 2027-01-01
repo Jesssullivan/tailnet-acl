@@ -487,7 +487,7 @@ class PolicyContractTest(unittest.TestCase):
         tag = self.MX_RELAY
         self.assertEqual(
             [row for row in self.policy["grants"] if tag in row["src"] + row["dst"]],
-            self.MX_RELAY_GRANTS,
+            self.MX_RELAY_GRANTS + self.PG_APPS_DB_GRANTS,
         )
         for row in self.policy["acls"]:
             self.assertFalse(
@@ -531,6 +531,10 @@ class PolicyContractTest(unittest.TestCase):
                 ("tinyland-blahaj-dr-mail", "tcp:10024"),
                 ("tag:mi-portal-db", "tcp:5432"),
                 ("tag:gftb-db", "tcp:5432"),
+                ("svc:gftb-member-db-ha", "tcp:5432"),
+                ("svc:gftb-keycloak-db-ha", "tcp:5432"),
+                ("svc:mi-portal-db-ha", "tcp:5432"),
+                ("tag:pg-apps", "tcp:5432"),
                 ("tinyland-loki-push", "tcp:443"),
             },
         )
@@ -1249,7 +1253,10 @@ class PolicyContractTest(unittest.TestCase):
     # Services named here, starting with the svc:tubebrain-preview pilot.
     # Each svc grant has a device twin to tag:pg-apps on the same port with
     # the same sources (the TIN-4686 neo probe, see the o11y twins above).
-    PG_APPS_SERVICES = ("svc:tubebrain-preview",)
+    PG_APPS_SERVICES = (
+        "svc:tubebrain-preview", "svc:developer-identity-keycloak-ha",
+        "svc:gftb-member-db-ha", "svc:gftb-keycloak-db-ha", "svc:mi-portal-db-ha",
+    )
     PG_APPS_READERS = [
         "group:dollhouse-admins", "group:dollhouse-users", "tag:dev",
         "tag:dollhouse", "tag:k8s", "tag:k8s-operator",
@@ -1257,6 +1264,16 @@ class PolicyContractTest(unittest.TestCase):
     PG_APPS_GRANTS = [
         {"src": PG_APPS_READERS, "dst": ["svc:tubebrain-preview"], "ip": ["tcp:443"]},
         {"src": PG_APPS_READERS, "dst": ["tag:pg-apps"], "ip": ["tcp:443"]},
+        # Staff sign-in, for whoever reaches its tag:k8s proxy today.
+        {"src": PG_APPS_READERS, "dst": ["svc:developer-identity-keycloak-ha"], "ip": ["tcp:443"]},
+    ]
+    # The three databases, for the two sources of their own tags: the
+    # blahaj-dr standbys and the relay-1 witness (TIN-5125).
+    PG_APPS_DB_GRANTS = [
+        {"src": ["tag:gcp-cold", "tag:mx-relay"],
+         "dst": ["svc:gftb-member-db-ha", "svc:gftb-keycloak-db-ha", "svc:mi-portal-db-ha"],
+         "ip": ["tcp:5432"]},
+        {"src": ["tag:gcp-cold", "tag:mx-relay"], "dst": ["tag:pg-apps"], "ip": ["tcp:5432"]},
     ]
 
     def test_pg_apps_tag_is_minted_by_the_operator_only(self) -> None:
@@ -1289,8 +1306,13 @@ class PolicyContractTest(unittest.TestCase):
                 if "tag:pg-apps" in grant["dst"]
                 or any(dst in self.PG_APPS_SERVICES for dst in grant["dst"])
             ],
-            self.PG_APPS_GRANTS,
+            self.PG_APPS_GRANTS + self.PG_APPS_DB_GRANTS,
         )
+        # Whoever reaches a database Service reaches the database's own tag
+        # today, and nobody else does.
+        for tag in ("tag:mi-portal-db", "tag:gftb-db"):
+            sources = {src for grant in self.policy["grants"] if tag in grant["dst"] for src in grant["src"]}
+            self.assertEqual(sources, set(self.PG_APPS_DB_GRANTS[0]["src"]), tag)
         self.assertFalse(any("tag:pg-apps" in grant["src"] for grant in self.policy["grants"]))
         for rule in self.policy["acls"]:
             self.assertFalse(
@@ -2973,7 +2995,7 @@ class PolicyContractTest(unittest.TestCase):
                 self.HONEY_SEEN_GRANT,
                 {"src": ["tag:gcp-cold"], "dst": ["tag:mi-portal-db"], "ip": ["tcp:5432"]},
                 {"src": ["tag:gcp-cold"], "dst": ["tag:gftb-db"], "ip": ["tcp:5432"]},
-            ],
+            ] + self.PG_APPS_DB_GRANTS,
         )
 
     def test_failover_policy_tests_are_present(self) -> None:

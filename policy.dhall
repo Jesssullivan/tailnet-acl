@@ -105,6 +105,14 @@ let autoApprovers
         , { mapKey = C.service.o11y_otlp, mapValue = [ C.tag.mcp_proxy ] }
         , { mapKey = C.service.o11y_grafana, mapValue = [ C.tag.mcp_proxy ] }
         , { mapKey = C.service.tubebrain_preview, mapValue = [ C.tag.pg_apps ] }
+        , { mapKey = C.service.developer_identity_keycloak_ha
+          , mapValue = [ C.tag.pg_apps ]
+          }
+        , { mapKey = C.service.gftb_member_db_ha, mapValue = [ C.tag.pg_apps ] }
+        , { mapKey = C.service.gftb_keycloak_db_ha
+          , mapValue = [ C.tag.pg_apps ]
+          }
+        , { mapKey = C.service.mi_portal_db_ha, mapValue = [ C.tag.pg_apps ] }
         ]
       }
 

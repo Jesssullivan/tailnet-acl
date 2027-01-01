@@ -1535,6 +1535,48 @@
 		},
 		{
 			"src": [
+				"group:dollhouse-admins",
+				"group:dollhouse-users",
+				"tag:dev",
+				"tag:dollhouse",
+				"tag:k8s",
+				"tag:k8s-operator"
+			],
+			"dst": [
+				"svc:developer-identity-keycloak-ha"
+			],
+			"ip": [
+				"tcp:443"
+			]
+		},
+		{
+			"src": [
+				"tag:gcp-cold",
+				"tag:mx-relay"
+			],
+			"dst": [
+				"svc:gftb-member-db-ha",
+				"svc:gftb-keycloak-db-ha",
+				"svc:mi-portal-db-ha"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
+				"tag:gcp-cold",
+				"tag:mx-relay"
+			],
+			"dst": [
+				"tag:pg-apps"
+			],
+			"ip": [
+				"tcp:5432"
+			]
+		},
+		{
+			"src": [
 				"group:gftb-qa"
 			],
 			"dst": [
@@ -2244,6 +2286,18 @@
 			]
 		},
 		"services": {
+			"svc:developer-identity-keycloak-ha": [
+				"tag:pg-apps"
+			],
+			"svc:gftb-keycloak-db-ha": [
+				"tag:pg-apps"
+			],
+			"svc:gftb-member-db-ha": [
+				"tag:pg-apps"
+			],
+			"svc:mi-portal-db-ha": [
+				"tag:pg-apps"
+			],
 			"svc:o11y-grafana": [
 				"tag:mcp-proxy"
 			],

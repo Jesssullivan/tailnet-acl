@@ -140,6 +140,20 @@
 -- replication password. The two directions are separate rows on purpose:
 -- either can go without the other.
 --
+-- Second names on ProxyGroup `apps`, tag:pg-apps (Linear TIN-5125; blahaj
+-- deploy/honey/tailnet-ha-services.yaml). Staff sign-in and the three
+-- databases each rest on one proxy on honey. Each gets a Tailscale Service
+-- that three proxies serve, one per node. Three rows:
+--   * who reaches a tag:k8s proxy on 443 today reaches
+--     svc:developer-identity-keycloak-ha on 443. The device twin for 443 is
+--     the svc:tubebrain-preview one.
+--   * the blahaj-dr standbys and the relay-1 witness, the two sources of
+--     tag:mi-portal-db and tag:gftb-db, reach the three database Services on
+--     5432.
+--   * their device twin to tag:pg-apps on 5432. Nothing listens there on a
+--     proxy's own address: a proxy forwards a Service address only.
+-- The old rows stay until every pinned address has moved.
+--
 -- tag:mail-standby-mx, the second inbound Postfix in the honey cluster
 -- (Linear TIN-2632, TIN-5125 5a91030a row 4 and cf9bb418 row 3). One row:
 -- relay-1, tag:mx-relay, reaches it on tcp 25, its fallback when honey does
@@ -605,6 +619,27 @@ let grants
           ]
           [ C.tag.pg_apps ]
           [ "tcp:443" ]
+      , G.net
+          [ C.group.dollhouse_admins
+          , C.group.dollhouse_users
+          , C.tag.dev
+          , C.tag.dollhouse
+          , C.tag.k8s
+          , C.tag.k8s_operator
+          ]
+          [ C.service.developer_identity_keycloak_ha ]
+          [ "tcp:443" ]
+      , G.net
+          [ C.tag.gcp_cold, C.tag.mx_relay ]
+          [ C.service.gftb_member_db_ha
+          , C.service.gftb_keycloak_db_ha
+          , C.service.mi_portal_db_ha
+          ]
+          [ "tcp:5432" ]
+      , G.net
+          [ C.tag.gcp_cold, C.tag.mx_relay ]
+          [ C.tag.pg_apps ]
+          [ "tcp:5432" ]
       , { src = [ C.group.gftb_qa ]
         , dst = [ C.tag.gftb_probe ]
         , ip = Some [ "tcp:443" ]
