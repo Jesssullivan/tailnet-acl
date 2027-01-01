@@ -5,11 +5,11 @@ federated identities. Both retain the existing `production` environment;
 its protection rules are unchanged. This source does not create an identity,
 set an Actions variable, delete or rotate a credential, or apply an ACL.
 
-| Lane | Trusted workflow/event | Scopes | Production variables |
+| Lane | Trusted workflow/event | Scopes | Variables and where they are set |
 | --- | --- | --- | --- |
-| Reader | `policy-validate.yml`, `pull_request_target` targeting main | `policy_file:read`, `devices:posture_attributes:read`, `devices:core:read` | `TS_POLICY_READER_CLIENT_ID`, `TS_POLICY_READER_AUDIENCE` |
-| Writer | `cd.yml`, push to main | `policy_file`, `devices:posture_attributes`, `devices:core:read` | `TS_POLICY_WRITER_CLIENT_ID`, `TS_POLICY_WRITER_AUDIENCE` |
-| Auditor | `route-audit.yml`, schedule on main | `devices:core:read` | `TS_POLICY_AUDITOR_CLIENT_ID`, `TS_POLICY_AUDITOR_AUDIENCE` |
+| Reader | `policy-validate.yml`, `pull_request_target` targeting main | `policy_file:read`, `devices:posture_attributes:read`, `devices:core:read` | `production`: `TS_POLICY_READER_CLIENT_ID`, `TS_POLICY_READER_AUDIENCE` |
+| Writer | `cd.yml`, push to main | `policy_file`, `devices:posture_attributes`, `devices:core:read` | `production`: `TS_POLICY_WRITER_CLIENT_ID`, `TS_POLICY_WRITER_AUDIENCE` |
+| Auditor | `route-audit.yml`, schedule on main | `devices:core:read` | Repository: `TS_POLICY_AUDITOR_CLIENT_ID`. Repository or `production`: `TS_POLICY_AUDITOR_AUDIENCE` |
 
 Client IDs and audiences are nonsecret variables. No Tailscale credential is
 mapped from `secrets` into either workflow. The CI driver uses OIDC exclusively;
@@ -42,8 +42,12 @@ listed in `config/approved-routes.json`, and on any route that file does not
 list. The writer runs it after each push with its own `devices:core:read`
 scope. `route-audit.yml` runs it hourly with the auditor identity. That job
 is skipped until the operator creates the identity with
-`scripts/oidc_identity.py` and sets the two variables. A failed scheduled run
-notifies the repository owner. Run it by hand with `just route-audit` and an
+`scripts/oidc_identity.py` and sets the two variables. Set
+`TS_POLICY_AUDITOR_CLIENT_ID` as a variable of the repository. The job's `if`
+is read before the `production` environment loads, so a value set only there
+leaves the job skipped. `TS_POLICY_AUDITOR_AUDIENCE` may sit in either place.
+After the first hour, read that a scheduled run was not skipped. Until
+2026-12-31 every run was. A failed scheduled run notifies the repository owner. Run it by hand with `just route-audit` and an
 OAuth pair on stdin. It requests `devices:core:read` only.
 
 When a router gains or drops a route on purpose, update
