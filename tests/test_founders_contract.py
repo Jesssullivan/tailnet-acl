@@ -42,14 +42,15 @@ FOUNDER_OPERATOR_SSH: list = []
 # founder row exists, and recomputed for the two TIN-5125 failover rows
 # (relay-1 to tinyland-blahaj-dr-mail on 10024, tag:gcp-cold to honey on 25),
 # and again for the TIN-5125 row from honey and bumble to tag:gf-developer
-# on 443, for the two TIN-5125 witness rows from relay-1 to the database
-# tags on 5432 and for relay-1's row to svc:home-health on 443, with:
+# on 443, for the two TIN-5125 witness rows from relay-1 to the database tags
+# on 5432, for the two TIN-5125 rows from those tags to tag:gcp-cold on 5432
+# and for relay-1's row to svc:home-health on 443, with:
 #   python3 -c 'import sys; sys.path.insert(0, "scripts");
 #     from policy_source import canonical_digest, compile_revision;
 #     print(canonical_digest(compile_revision("<revision>")))'
 # A pull request that changes an operator row updates this value in the
 # same diff, so the change is in view.
-OPERATOR_BASELINE_SHA256 = "c3de1bede81dc351b94ba4a2d50aaa052bbc0aeebe0bf44f6042205e782e408c"
+OPERATOR_BASELINE_SHA256 = "7ede89d4c4716fa9babb65abee6261a0097864be81d6ce299a6cd09695163214"
 
 # Sources that would match a founder device without naming the tag.
 WIDE_SOURCES = {
