@@ -105,6 +105,7 @@ let service =
       , o11y_otlp = "svc:o11y-otlp"
       , o11y_grafana = "svc:o11y-grafana"
       , tubebrain_preview = "svc:tubebrain-preview"
+      , home_health = "svc:home-health"
       }
 
 let host =

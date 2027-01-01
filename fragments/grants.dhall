@@ -140,6 +140,15 @@
 -- replication password. The two directions are separate rows on purpose:
 -- either can go without the other.
 --
+-- svc:home-health, home's own health document (Linear TIN-5125; blahaj
+-- deploy/honey/home-health). One row on tcp 443: relay-1, tag:mx-relay, reads
+-- which service groups home says it serves, for its promotion vote. ProxyGroup
+-- `apps` serves it, one proxy on each node. The row also names tag:pg-apps,
+-- because a client sees a Service host only with a grant to the host's own tag
+-- (TIN-4686). That half opens nothing: a proxy listens on Service addresses
+-- only, and 443 on its own address refuses (read from sting 2026-12-27).
+-- Pinned by tests/test_policy_contract.py.
+--
 -- tag:mail-standby-mx, the second inbound Postfix in the honey cluster
 -- (Linear TIN-2632, TIN-5125 5a91030a row 4 and cf9bb418 row 3). One row:
 -- relay-1, tag:mx-relay, reaches it on tcp 25, its fallback when honey does
@@ -517,6 +526,10 @@ let grants
           [ C.tag.etcd_voter ]
           [ "tcp:2379", "tcp:2380", "tcp:10250", "udp:8472" ]
       , G.net [ C.tag.mx_relay ] [ "tinyland-loki-push" ] [ "tcp:443" ]
+      , G.net
+          [ C.tag.mx_relay ]
+          [ C.service.home_health, C.tag.pg_apps ]
+          [ "tcp:443" ]
       , G.net [ "tinyland-neo" ] [ C.tag.sip_relay ] [ "tcp:22" ]
       , G.net [ "tinyland-sting" ] [ C.tag.sip_relay ] [ "tcp:22" ]
       , G.net

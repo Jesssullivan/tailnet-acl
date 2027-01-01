@@ -1277,6 +1277,18 @@
 		},
 		{
 			"src": [
+				"tag:mx-relay"
+			],
+			"dst": [
+				"svc:home-health",
+				"tag:pg-apps"
+			],
+			"ip": [
+				"tcp:443"
+			]
+		},
+		{
+			"src": [
 				"tinyland-neo"
 			],
 			"dst": [
@@ -2244,6 +2256,9 @@
 			]
 		},
 		"services": {
+			"svc:home-health": [
+				"tag:pg-apps"
+			],
 			"svc:o11y-grafana": [
 				"tag:mcp-proxy"
 			],
@@ -4231,6 +4246,19 @@
 				"tinyland-honey:5432",
 				"tinyland-bumble:5432",
 				"tinyland-sting:5432"
+			]
+		},
+		{
+			"src": "tag:mx-relay",
+			"proto": "tcp",
+			"accept": [
+				"tag:pg-apps:443"
+			],
+			"deny": [
+				"tag:pg-apps:22",
+				"tag:pg-apps:80",
+				"tag:pg-apps:5432",
+				"tag:pg-apps:8080"
 			]
 		},
 		{
